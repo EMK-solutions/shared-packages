@@ -1,0 +1,37 @@
+# AGENTS.md — @emk/auth
+
+## Overview
+
+The sign-in code that the website and the workflows SPA share. Why one package: [WF-053 Shared sign-in](../../docs/workflows/decisions/WF-053-shared-sign-in.md). How sign-in behaves: [Sign-in and account](../../docs/workflows/specs/workspace/sign-in-and-account.md).
+
+```
+core/       # Site config type, return-address check, auth URLs, email links, error keys, cookie options, password rules
+browser/    # Browser client factory, removal of the stored session
+server/     # Server client factory
+actions/    # createAuthActions, signOut
+messages/   # en.json, fr.json, index.ts
+ui/         # React forms, "use client"
+tailwind-content.ts
+```
+
+## Key Rules
+
+The package ESLint config enforces rules 1 to 5.
+
+1. The only workspace imports are `@emk/workflow-ui/ui/*`, `@emk/workflow-ui/lib/*` and `@emk/workflow-ui/tailwind-preset`. No Next.js, `next-intl`, router, `@/*`, Jobs or media import.
+2. `core/` imports no package and no other folder.
+3. `ui/` does not import `@supabase/*`.
+4. Only `browser/` and `server/` import `@supabase/ssr`.
+5. `actions/` imports only types from `@supabase/supabase-js`.
+6. Test files may also import the test tools.
+7. Check every `next` value with `resolveSafeNext` or `returnAddress` before a redirect. Never test it with string prefixes: URL parsers drop tabs and newlines. Both refuse `/api/` and `/auth/` paths. A flow that goes on to a sign-in page takes it from `config.paths`, not from `next`.
+8. Never log an email address, password, token or code.
+9. Imports inside the package are relative. Outside code imports `@emk/auth/<path>`. Run `pnpm sync:exports` after you add, move or delete a file.
+10. An app that renders the forms adds `authUiContent` from `@emk/auth/tailwind-content` to its Tailwind `content`. When a form uses another `@emk/workflow-ui/ui/` control, add its name there.
+
+## Commands
+
+```bash
+pnpm --filter @emk/auth test
+pnpm --filter @emk/auth typecheck
+```

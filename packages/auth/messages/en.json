@@ -1,0 +1,88 @@
+{
+  "field": {
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "New password",
+    "passwordHint": "At least {min} characters.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
+  "logIn": {
+    "title": "Log in",
+    "submit": "Log in",
+    "submitting": "Logging in…",
+    "forgot": "Forgot your password?",
+    "or": "or",
+    "google": "Continue with Google",
+    "github": "Continue with GitHub",
+    "email": "Continue with email",
+    "noAccount": "No account yet?"
+  },
+  "signedIn": {
+    "title": "You are already logged in",
+    "body": "You are logged in as {account}.",
+    "continue": "Continue",
+    "other": "Use another account"
+  },
+  "signUp": {
+    "title": "Create an account",
+    "submit": "Create account",
+    "submitting": "Creating the account…",
+    "haveAccount": "Already have an account?"
+  },
+  "forgot": {
+    "title": "Reset your password",
+    "body": "Enter your email address. We send you a link to choose a new password.",
+    "submit": "Send the link",
+    "submitting": "Sending…",
+    "back": "Back to log in"
+  },
+  "sent": {
+    "title": "Check your email",
+    "confirmation": "We sent a link to {email}. Open it to confirm your address.",
+    "recovery": "If an account uses {email}, we sent a link to choose a new password.",
+    "hint": "No email after a few minutes? Look in the spam folder, or send it again.",
+    "resend": "Send again",
+    "resendWait": "Send again in {seconds} s",
+    "resent": "Email sent again.",
+    "resentRecovery": "If an account uses {email}, we sent the link again.",
+    "resendConfirmation": "Send the confirmation email again"
+  },
+  "newPassword": {
+    "title": "Choose a new password",
+    "submit": "Save password",
+    "submitting": "Saving…"
+  },
+  "confirm": {
+    "emailTitle": "Confirm your email address",
+    "emailBody": "Press the button to finish.",
+    "emailSubmit": "Confirm",
+    "passwordTitle": "Set your password",
+    "passwordBody": "Press the button, then choose a new password.",
+    "passwordSubmit": "Continue",
+    "submitting": "Checking the link…",
+    "endsSession": "You are logged in as {account}. If you continue, that session ends on this device."
+  },
+  "errorPage": {
+    "title": "This did not work",
+    "newLink": "Ask for a new password link",
+    "linkHelp": "You can ask for a new link on the log-in page.",
+    "logIn": "Go to log in"
+  },
+  "errors": {
+    "invalidCredentials": "The email or password is not correct.",
+    "emailNotConfirmed": "Confirm your email address first.",
+    "accountExists": "An account with this email already exists. Log in instead.",
+    "signUpClosed": "New accounts are not open yet.",
+    "weakPassword": "This password is too weak. Choose a longer or less common one.",
+    "samePassword": "Choose a password that is different from the current one.",
+    "rateLimited": "Too many attempts. Wait a few minutes and try again.",
+    "linkExpired": "This link has expired or was already used.",
+    "linkOtherBrowser": "Open the link in the browser where you asked for it, or ask for a new one.",
+    "signInCancelled": "The sign-in was cancelled.",
+    "sessionMissing": "Your session has ended. Log in again, or ask for a new link.",
+    "emailSignInOff": "Signing in with a password is turned off. Log in another way.",
+    "network": "The sign-in service does not answer. Check your connection and try again.",
+    "unexpected": "Something went wrong. Try again."
+  }
+}

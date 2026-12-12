@@ -1,0 +1,55 @@
+// @vitest-environment jsdom
+
+import { cleanup, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { AUTH_ERROR_KEYS } from "../core/auth-error";
+import { authMessages } from "../messages";
+import { AuthErrorPanel } from "./auth-error-panel";
+import { renderAuth, TEST_CONFIG } from "./testing/render-auth";
+import type { EmailLinkType } from "../core/email-link";
+
+afterEach(cleanup);
+
+function shownLinks(): (string | null)[][] {
+  return screen.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]);
+}
+
+describe.each(["en", "fr"] as const)("AuthErrorPanel in %s", (locale) => {
+  const { errors, errorPage } = authMessages[locale];
+  const logIn = [errorPage.logIn, TEST_CONFIG.paths.login];
+  const newLink = [errorPage.newLink, TEST_CONFIG.paths.forgotPassword];
+
+  it.each(AUTH_ERROR_KEYS)("explains %s and links on", (reason) => {
+    renderAuth(<AuthErrorPanel reason={reason} config={TEST_CONFIG} />, locale);
+    expect(screen.getByText(errors[reason])).toBeTruthy();
+    const offersNewLink = ["linkOtherBrowser", "sessionMissing"].includes(reason);
+    expect(shownLinks()).toEqual(offersNewLink ? [newLink, logIn] : [logIn]);
+  });
+
+  it.each<[EmailLinkType | null, boolean]>([
+    ["recovery", true],
+    ["invite", true],
+    ["signup", false],
+    ["email", false],
+    [null, false],
+  ])("after an expired link of type %s, offers a new password link: %s", (linkType, offersNewLink) => {
+    renderAuth(<AuthErrorPanel reason="linkExpired" linkType={linkType} config={TEST_CONFIG} />, locale);
+    expect(shownLinks()).toEqual(offersNewLink ? [newLink, logIn] : [logIn]);
+    expect(screen.queryByText(errorPage.linkHelp) !== null).toBe(!offersNewLink);
+  });
+
+  it.each([
+    ["https://app.example/en/jobs?a=1", `?next=${encodeURIComponent("https://app.example/en/jobs?a=1")}`],
+    ["https://evil.example/", ""],
+  ])("takes the return address %s to log-in only when it is allowed", (next, query) => {
+    renderAuth(<AuthErrorPanel reason="signInCancelled" next={next} config={TEST_CONFIG} />, locale);
+    expect(shownLinks()).toEqual([[errorPage.logIn, `${TEST_CONFIG.paths.login}${query}`]]);
+  });
+
+  it.each(AUTH_ERROR_KEYS)("only links to log-in for %s when email sign-in is off", (reason) => {
+    const config = { ...TEST_CONFIG, emailSignIn: false };
+    renderAuth(<AuthErrorPanel reason={reason} linkType="recovery" config={config} />, locale);
+    expect(shownLinks()).toEqual([logIn]);
+    expect(screen.queryByText(errorPage.linkHelp)).toBeNull();
+  });
+});

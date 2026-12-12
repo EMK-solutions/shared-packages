@@ -1,0 +1,88 @@
+{
+  "field": {
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "newPassword": "Nouveau mot de passe",
+    "passwordHint": "Au moins {min} caractères.",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe"
+  },
+  "logIn": {
+    "title": "Connexion",
+    "submit": "Se connecter",
+    "submitting": "Connexion…",
+    "forgot": "Mot de passe oublié ?",
+    "or": "ou",
+    "google": "Continuer avec Google",
+    "github": "Continuer avec GitHub",
+    "email": "Continuer avec l'e-mail",
+    "noAccount": "Pas encore de compte ?"
+  },
+  "signedIn": {
+    "title": "Session déjà ouverte",
+    "body": "Session ouverte avec {account}.",
+    "continue": "Continuer",
+    "other": "Utiliser un autre compte"
+  },
+  "signUp": {
+    "title": "Créer un compte",
+    "submit": "Créer le compte",
+    "submitting": "Création du compte…",
+    "haveAccount": "Vous avez déjà un compte ?"
+  },
+  "forgot": {
+    "title": "Réinitialiser le mot de passe",
+    "body": "Saisissez votre adresse e-mail. Nous vous envoyons un lien pour choisir un nouveau mot de passe.",
+    "submit": "Envoyer le lien",
+    "submitting": "Envoi…",
+    "back": "Retour à la connexion"
+  },
+  "sent": {
+    "title": "Consultez vos e-mails",
+    "confirmation": "Nous avons envoyé un lien à {email}. Ouvrez-le pour confirmer votre adresse.",
+    "recovery": "Si un compte utilise {email}, nous avons envoyé un lien pour choisir un nouveau mot de passe.",
+    "hint": "Pas d'e-mail après quelques minutes ? Regardez dans les indésirables, ou renvoyez-le.",
+    "resend": "Renvoyer",
+    "resendWait": "Renvoyer dans {seconds} s",
+    "resent": "E-mail renvoyé.",
+    "resentRecovery": "Si un compte utilise {email}, nous avons renvoyé le lien.",
+    "resendConfirmation": "Renvoyer l'e-mail de confirmation"
+  },
+  "newPassword": {
+    "title": "Choisir un nouveau mot de passe",
+    "submit": "Enregistrer le mot de passe",
+    "submitting": "Enregistrement…"
+  },
+  "confirm": {
+    "emailTitle": "Confirmer votre adresse e-mail",
+    "emailBody": "Appuyez sur le bouton pour terminer.",
+    "emailSubmit": "Confirmer",
+    "passwordTitle": "Définir votre mot de passe",
+    "passwordBody": "Appuyez sur le bouton, puis choisissez un nouveau mot de passe.",
+    "passwordSubmit": "Continuer",
+    "submitting": "Vérification du lien…",
+    "endsSession": "Session ouverte avec {account}. Si vous continuez, cette session prend fin sur cet appareil."
+  },
+  "errorPage": {
+    "title": "Cela n'a pas fonctionné",
+    "newLink": "Demander un nouveau lien de mot de passe",
+    "linkHelp": "Vous pouvez demander un nouveau lien depuis la page de connexion.",
+    "logIn": "Aller à la connexion"
+  },
+  "errors": {
+    "invalidCredentials": "L'adresse e-mail ou le mot de passe est incorrect.",
+    "emailNotConfirmed": "Confirmez d'abord votre adresse e-mail.",
+    "accountExists": "Un compte existe déjà avec cette adresse. Connectez-vous.",
+    "signUpClosed": "La création de compte n'est pas encore ouverte.",
+    "weakPassword": "Ce mot de passe est trop faible. Choisissez-en un plus long ou moins courant.",
+    "samePassword": "Choisissez un mot de passe différent de l'actuel.",
+    "rateLimited": "Trop de tentatives. Attendez quelques minutes et réessayez.",
+    "linkExpired": "Ce lien a expiré ou a déjà été utilisé.",
+    "linkOtherBrowser": "Ouvrez le lien dans le navigateur où vous l'avez demandé, ou demandez-en un nouveau.",
+    "signInCancelled": "La connexion a été annulée.",
+    "sessionMissing": "Votre session est terminée. Reconnectez-vous ou demandez un nouveau lien.",
+    "emailSignInOff": "La connexion par mot de passe est désactivée. Connectez-vous autrement.",
+    "network": "Le service de connexion ne répond pas. Vérifiez votre connexion et réessayez.",
+    "unexpected": "Une erreur est survenue. Réessayez."
+  }
+}
