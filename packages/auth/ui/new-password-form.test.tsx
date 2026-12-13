@@ -13,7 +13,7 @@ const EMAIL = "person@example.com";
 
 async function save(actions: AuthActions, password: string, onSaved = vi.fn()): Promise<void> {
   const user = userEvent.setup();
-  renderAuth(<NewPasswordForm actions={actions} email={EMAIL} onSaved={onSaved} />);
+  renderAuth(<NewPasswordForm actions={actions} userId="user-1" email={EMAIL} onSaved={onSaved} />);
   await user.type(screen.getByLabelText("New password"), password);
   await user.click(screen.getByRole("button", { name: "Save password" }));
 }
@@ -24,7 +24,7 @@ describe("NewPasswordForm", () => {
     const onSaved = vi.fn();
     await save(actions, "long enough", onSaved);
     await vi.waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
-    expect(actions.updatePassword).toHaveBeenCalledExactlyOnceWith({ password: "long enough" });
+    expect(actions.updatePassword).toHaveBeenCalledExactlyOnceWith({ userId: "user-1", password: "long enough" });
   });
 
   it("shows a failure and does not go on", async () => {
@@ -45,7 +45,7 @@ describe("NewPasswordForm", () => {
   });
 
   it("shows the account, read-only and named for a password manager", () => {
-    renderAuth(<NewPasswordForm actions={fakeAuthActions()} email={EMAIL} onSaved={vi.fn()} />, "fr");
+    renderAuth(<NewPasswordForm actions={fakeAuthActions()} userId="user-1" email={EMAIL} onSaved={vi.fn()} />, "fr");
     const username = screen.getByLabelText<HTMLInputElement>("Adresse e-mail");
     expect(username).toMatchObject({ value: EMAIL, readOnly: true, hidden: false });
     expect(username.getAttribute("autocomplete")).toBe("username");

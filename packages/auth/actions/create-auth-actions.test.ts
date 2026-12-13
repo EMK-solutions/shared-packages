@@ -49,6 +49,12 @@ const CASES: ActionCase[] = [
     args: [{ provider: "google", options: { redirectTo: `${CALLBACK}%2Fen%2Fmedia` } }],
   },
   {
+    name: "exchangeCode",
+    run: (a) => a.exchangeCode({ code: "one-time-code" }),
+    method: "exchangeCodeForSession",
+    args: ["one-time-code"],
+  },
+  {
     name: "signUp",
     run: (a) => a.signUp({ ...ACCOUNT, next: "/en/media" }),
     method: "signUp",
@@ -76,7 +82,7 @@ const CASES: ActionCase[] = [
   },
   {
     name: "updatePassword",
-    run: (a) => a.updatePassword({ password: ACCOUNT.password }),
+    run: (a) => a.updatePassword({ userId: "user-1", password: ACCOUNT.password }),
     method: "updateUser",
     args: [{ password: ACCOUNT.password }],
   },
@@ -84,9 +90,10 @@ const CASES: ActionCase[] = [
   { name: "signOut others", run: (a) => a.signOut({ scope: "others" }), method: "signOut", args: [{ scope: "others" }] },
 ];
 
-/** A client with one method, so an action that calls another method fails. */
+/** A client with one method and a stored session, so an action that calls another method fails. */
 function actionsWith(method: string, call: () => Promise<unknown>): AuthActions {
-  const client = { auth: { [method]: call }, startLocalSignOut: () => () => undefined } as unknown as AuthClient;
+  const getSession = async (): Promise<object> => ({ data: { session: { user: { id: "user-1" } } }, error: null });
+  const client = { auth: { getSession, [method]: call }, startLocalSignOut: () => () => undefined } as unknown as AuthClient;
   return createAuthActions(() => client, CONFIG);
 }
 
@@ -103,6 +110,20 @@ describe("createAuthActions", () => {
     const returned = vi.fn().mockResolvedValue({ data: { session: null }, error });
     await expect(run(actionsWith(method, returned))).resolves.toEqual(failed);
     await expect(run(actionsWith(method, vi.fn().mockRejectedValue(error)))).resolves.toEqual(failed);
+  });
+
+  it.each([
+    { name: "the same person, also with a refreshed token", session: { user: { id: "user-1" } }, error: null, saved: true },
+    { name: "another person", session: { user: { id: "user-2" } }, error: null, shown: "sessionMissing" },
+    { name: "no session", session: null, error: null, shown: "sessionMissing" },
+    { name: "no answer", session: null, error: { name: "AuthRetryableFetchError", status: 0 }, shown: "network" },
+  ])("changes a password only for the person of the form: $name", async ({ session, error, saved, shown }) => {
+    const updateUser = vi.fn().mockResolvedValue({ data: {}, error: null });
+    const auth = { getSession: async () => ({ data: { session }, error }), updateUser };
+    const actions = createAuthActions(() => ({ auth }) as unknown as AuthClient, CONFIG);
+    const result = await actions.updatePassword({ userId: "user-1", password: ACCOUNT.password });
+    expect(result).toEqual(saved ? { ok: true, value: null } : { ok: false, error: shown });
+    expect(updateUser).toHaveBeenCalledTimes(saved ? 1 : 0);
   });
 
   it.each([
@@ -124,6 +145,15 @@ describe("createAuthActions", () => {
       throw new Error("Missing Supabase settings");
     }, CONFIG);
     await expect(run(actions)).resolves.toEqual({ ok: false, error: "unexpected" });
+  });
+
+  it("explains a code that another browser asked for", async () => {
+    const error = { name: "AuthPKCECodeVerifierMissingError", status: 400, code: "pkce_code_verifier_not_found" };
+    const actions = actionsWith("exchangeCodeForSession", vi.fn().mockResolvedValue({ data: null, error }));
+    await expect(actions.exchangeCode({ code: "one-time-code" })).resolves.toEqual({
+      ok: false,
+      error: "linkOtherBrowser",
+    });
   });
 
   it("creates the client only when an action runs", async () => {

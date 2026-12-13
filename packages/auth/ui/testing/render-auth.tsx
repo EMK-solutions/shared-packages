@@ -32,6 +32,7 @@ export function fakeAuthActions(): Mocked<AuthActions> {
   return {
     signInWithPassword: vi.fn<AuthActions["signInWithPassword"]>(succeed),
     signInWithProvider: vi.fn<AuthActions["signInWithProvider"]>(succeed),
+    exchangeCode: vi.fn<AuthActions["exchangeCode"]>(succeed),
     signUp: vi.fn<AuthActions["signUp"]>(async () => ({ ok: true, value: { signedIn: false } })),
     resendConfirmation: vi.fn<AuthActions["resendConfirmation"]>(succeed),
     requestPasswordReset: vi.fn<AuthActions["requestPasswordReset"]>(succeed),

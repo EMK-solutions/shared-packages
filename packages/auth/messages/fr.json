@@ -67,6 +67,8 @@
     "title": "Cela n'a pas fonctionné",
     "newLink": "Demander un nouveau lien de mot de passe",
     "linkHelp": "Vous pouvez demander un nouveau lien depuis la page de connexion.",
+    "signInNotFinished": "Ce navigateur n'a pas pu terminer la connexion. Reconnectez-vous. Si vous avez ouvert un lien reçu par e-mail, ouvrez-le dans le navigateur où vous l'avez demandé.",
+    "retry": "Réessayer",
     "logIn": "Aller à la connexion"
   },
   "errors": {

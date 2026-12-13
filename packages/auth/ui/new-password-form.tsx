@@ -12,13 +12,15 @@ import type { ReadField } from "./auth-form";
 
 export interface NewPasswordFormProps {
   actions: AuthActions;
-  /** The account that gets the password. Empty when it has no email address. */
+  /** The account that gets the password. */
+  userId: string;
+  /** Its address, which the form shows. Empty when it has no email address. */
   email: string;
   onSaved: () => void;
 }
 
 /** For a person who already has a session, for example from a recovery link. */
-export function NewPasswordForm({ actions, email, onSaved }: NewPasswordFormProps): React.JSX.Element {
+export function NewPasswordForm({ actions, userId, email, onSaved }: NewPasswordFormProps): React.JSX.Element {
   const t = useTranslations("auth");
   const { pending, error, submit } = useAuthSubmit({ stayPending: true });
 
@@ -29,7 +31,7 @@ export function NewPasswordForm({ actions, email, onSaved }: NewPasswordFormProp
       if (password.length < PASSWORD_MIN_LENGTH) {
         return { ok: false, error: "weakPassword" };
       }
-      const result = await actions.updatePassword({ password });
+      const result = await actions.updatePassword({ userId, password });
       if (result.ok) {
         onSaved();
       }

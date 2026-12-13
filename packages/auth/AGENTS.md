@@ -5,7 +5,7 @@
 The sign-in code that the website and the workflows SPA share. Why one package: [WF-053 Shared sign-in](../../docs/workflows/decisions/WF-053-shared-sign-in.md). How sign-in behaves: [Sign-in and account](../../docs/workflows/specs/workspace/sign-in-and-account.md).
 
 ```
-core/       # Site config type, return-address check, auth URLs, email links, error keys, cookie options, password rules
+core/       # Site config type, the sign-in methods of every site (sign-in-methods.ts), return-address check, auth URLs, email links, error keys, cookie options, password rules
 browser/    # Browser client factory, removal of the stored session
 server/     # Server client factory
 actions/    # createAuthActions, signOut

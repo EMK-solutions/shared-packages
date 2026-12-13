@@ -67,6 +67,8 @@
     "title": "This did not work",
     "newLink": "Ask for a new password link",
     "linkHelp": "You can ask for a new link on the log-in page.",
+    "signInNotFinished": "This browser could not finish the sign-in. Log in again. If you opened a link from an email, open it in the browser where you asked for it.",
+    "retry": "Try again",
     "logIn": "Go to log in"
   },
   "errors": {

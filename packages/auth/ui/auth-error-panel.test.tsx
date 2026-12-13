@@ -21,9 +21,9 @@ describe.each(["en", "fr"] as const)("AuthErrorPanel in %s", (locale) => {
 
   it.each(AUTH_ERROR_KEYS)("explains %s and links on", (reason) => {
     renderAuth(<AuthErrorPanel reason={reason} config={TEST_CONFIG} />, locale);
-    expect(screen.getByText(errors[reason])).toBeTruthy();
-    const offersNewLink = ["linkOtherBrowser", "sessionMissing"].includes(reason);
-    expect(shownLinks()).toEqual(offersNewLink ? [newLink, logIn] : [logIn]);
+    const text = reason === "linkOtherBrowser" ? errorPage.signInNotFinished : errors[reason];
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(shownLinks()).toEqual(reason === "sessionMissing" ? [newLink, logIn] : [logIn]);
   });
 
   it.each<[EmailLinkType | null, boolean]>([
@@ -36,6 +36,24 @@ describe.each(["en", "fr"] as const)("AuthErrorPanel in %s", (locale) => {
     renderAuth(<AuthErrorPanel reason="linkExpired" linkType={linkType} config={TEST_CONFIG} />, locale);
     expect(shownLinks()).toEqual(offersNewLink ? [newLink, logIn] : [logIn]);
     expect(screen.queryByText(errorPage.linkHelp) !== null).toBe(!offersNewLink);
+  });
+
+  it.each<EmailLinkType>(["recovery", "invite"])("offers a new link for a %s link from another browser", (linkType) => {
+    renderAuth(<AuthErrorPanel reason="linkOtherBrowser" linkType={linkType} config={TEST_CONFIG} />, locale);
+    expect(screen.getByText(errors.linkOtherBrowser)).toBeTruthy();
+    expect(shownLinks()).toEqual([newLink, logIn]);
+  });
+
+  it.each(["network", "rateLimited"] as const)("offers the allowed return address again after %s", (reason) => {
+    const next = "https://app.example/en/jobs?a=1";
+    renderAuth(<AuthErrorPanel reason={reason} next={next} config={TEST_CONFIG} />, locale);
+    const logInAgain = [errorPage.logIn, `${TEST_CONFIG.paths.login}?next=${encodeURIComponent(next)}`];
+    expect(shownLinks()).toEqual([[errorPage.retry, next], logInAgain]);
+  });
+
+  it.each(["https://evil.example/", "/en/auth/update-password"])("never offers the address %s again", (next) => {
+    renderAuth(<AuthErrorPanel reason="network" next={next} config={TEST_CONFIG} />, locale);
+    expect(shownLinks()).toEqual([logIn]);
   });
 
   it.each([
