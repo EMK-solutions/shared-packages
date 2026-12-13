@@ -11,7 +11,7 @@ const hostFrameworks = {
 // `messages/` is also a folder of this package, so one level up is allowed for it.
 const outsidePackage = {
   regex:
-    "^((\\.\\./)+(lib|app|apps|components|packages|scripts|supabase|tests|types|auth|automation-engine|automation-logs|document-extraction|inbox|jobs-core|jobs-server|jobs-ui|llm-core|llm-providers|media-store|media-viewer|sdk-media-api|server-runtime|shared-contracts|workflow-contract|workflow-core|workflow-fixtures|workflow-server|workflow-ui)|(\\.\\./){2,}messages)/",
+    "^((\\.\\./)+(lib|app|apps|components|packages|scripts|supabase|tests|types|auth|automation-engine|automation-logs|automation-worker|document-extraction|inbox|jobs-core|jobs-server|jobs-ui|llm-core|llm-providers|media-store|media-viewer|sdk-media-api|server-runtime|shared-contracts|workflow-contract|workflow-core|workflow-fixtures|workflow-server|workflow-ui)|(\\.\\./){2,}messages)/",
   message: "Do not import outside the package by relative path. Import another package by its name.",
 };
 const supabaseSsr = {
