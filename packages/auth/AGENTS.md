@@ -8,7 +8,7 @@ The sign-in code that the website and the workflows SPA share. Why one package: 
 core/       # Site config type, the sign-in methods of every site (sign-in-methods.ts), return-address check, auth URLs, email links, error keys, cookie options, password rules
 browser/    # Browser client factory, removal of the stored session
 server/     # Server client factory
-actions/    # createAuthActions, signOut
+actions/    # createAuthActions, createAccountActions (ways to log in of a signed-in person), signOut
 messages/   # en.json, fr.json, index.ts
 ui/         # React forms, "use client"
 tailwind-content.ts

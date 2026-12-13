@@ -82,17 +82,40 @@ describe("LogInForm", () => {
     const user = await fillIn();
     await user.click(screen.getByRole("button", { name: "Log in" }));
 
-    await user.click(await screen.findByRole("button", { name: "Send the confirmation email again" }));
+    const name = "Send the link again";
+    await user.click(await screen.findByRole("button", { name }));
     const region = screen.getByRole("status");
     expect(region.textContent).toBe("");
     await screen.findByText("Too many attempts. Wait a few minutes and try again.");
-    await user.click(screen.getByRole("button", { name: "Send the confirmation email again" }));
+    await user.click(screen.getByRole("button", { name }));
 
     await vi.waitFor(() => expect(region.textContent).toBe("Email sent again."));
     expect(screen.getByRole("status")).toBe(region);
-    expect(document.activeElement).toBe(region);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name }));
+    expect(actions.resendConfirmation).toHaveBeenCalledTimes(2);
     expect(actions.resendConfirmation).toHaveBeenLastCalledWith({ email: EMAIL, next: NEXT });
-    expect(screen.queryByRole("button", { name: "Send the confirmation email again" })).toBeNull();
+  });
+
+  it("remembers the last confirmation email over another try to log in, for the same address", async () => {
+    const actions = fakeAuthActions();
+    actions.signInWithPassword.mockResolvedValue({ ok: false, error: "emailNotConfirmed" });
+    renderAuth(<LogInForm actions={actions} config={TEST_CONFIG} next={NEXT} onSignedIn={vi.fn()} />);
+    const user = await fillIn();
+    const logInAndResend = async (): Promise<void> => {
+      await user.click(screen.getByRole("button", { name: "Log in" }));
+      await user.click(await screen.findByRole("button", { name: "Send the link again" }));
+    };
+    await logInAndResend();
+    await screen.findByText("Email sent again.");
+
+    await logInAndResend();
+    await screen.findByText("You can ask for another email one minute after the last one.");
+    expect(actions.resendConfirmation).toHaveBeenCalledOnce();
+
+    await user.type(screen.getByLabelText("Email"), ".org");
+    await logInAndResend();
+    await screen.findByText("Email sent again.");
+    expect(actions.resendConfirmation).toHaveBeenLastCalledWith({ email: `${EMAIL}.org`, next: NEXT });
   });
 
   it("links to sign-up only when it is open, and keeps the return address", () => {

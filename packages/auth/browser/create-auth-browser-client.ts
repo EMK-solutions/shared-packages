@@ -1,6 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { authCookieOptions } from "../core/cookie-options";
-import { removeSessionCookies, sessionCookieName } from "./session-cookies";
+import { removeSessionCookies, sessionCookieName, storedUserId } from "./session-cookies";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export interface AuthBrowserClientOptions {
@@ -16,6 +16,13 @@ export interface LocalSignOut {
    * bring the session back.
    */
   startLocalSignOut(): () => void;
+  /**
+   * Removes the session of a person whose account is gone, without the network, and tells the other tabs. The
+   * server has no session to end any more. The session of somebody else who has signed in since stays.
+   */
+  removeSessionOf(userId: string): Promise<void>;
+  /** The person of the stored session, without the network. An expired session counts too. Null without one. */
+  readStoredUserId(): Promise<string | null>;
 }
 
 export type AuthBrowserClient = SupabaseClient & LocalSignOut;
@@ -84,5 +91,15 @@ export function createAuthBrowserClient({ url, publishableKey, cookieDomain }: A
     };
   }
 
-  return Object.assign(client, { startLocalSignOut });
+  async function removeSessionOf(userId: string): Promise<void> {
+    if ((await storedUserId(sessionName)) === userId) {
+      dropSession();
+    }
+  }
+
+  return Object.assign(client, {
+    startLocalSignOut,
+    removeSessionOf,
+    readStoredUserId: () => storedUserId(sessionName),
+  });
 }

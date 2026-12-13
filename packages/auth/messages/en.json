@@ -42,11 +42,10 @@
     "confirmation": "We sent a link to {email}. Open it to confirm your address.",
     "recovery": "If an account uses {email}, we sent a link to choose a new password.",
     "hint": "No email after a few minutes? Look in the spam folder, or send it again.",
-    "resend": "Send again",
-    "resendWait": "Send again in {seconds} s",
+    "resend": "Send the link again",
+    "resendTooEarly": "You can ask for another email one minute after the last one.",
     "resent": "Email sent again.",
-    "resentRecovery": "If an account uses {email}, we sent the link again.",
-    "resendConfirmation": "Send the confirmation email again"
+    "resentRecovery": "If an account uses {email}, we sent the link again."
   },
   "newPassword": {
     "title": "Choose a new password",
@@ -69,6 +68,7 @@
     "linkHelp": "You can ask for a new link on the log-in page.",
     "signInNotFinished": "This browser could not finish the sign-in. Log in again. If you opened a link from an email, open it in the browser where you asked for it.",
     "retry": "Try again",
+    "back": "Back",
     "logIn": "Go to log in"
   },
   "errors": {
@@ -84,6 +84,10 @@
     "signInCancelled": "The sign-in was cancelled.",
     "sessionMissing": "Your session has ended. Log in again, or ask for a new link.",
     "emailSignInOff": "Signing in with a password is turned off. Log in another way.",
+    "identityInUse": "This Google or GitHub account already belongs to another account here. Accounts cannot be merged. Log in to the other account, delete it there, then connect again.",
+    "linkingOff": "Connecting another account is turned off at the moment.",
+    "lastSignInMethod": "This is your only way to log in, so it stays.",
+    "emailInUse": "This cannot be disconnected: the address of your remaining login belongs to another account.",
     "network": "The sign-in service does not answer. Check your connection and try again.",
     "unexpected": "Something went wrong. Try again."
   }

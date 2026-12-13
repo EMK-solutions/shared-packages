@@ -1,5 +1,6 @@
 import { callbackUrl, emailLinkUrl, returnAddress } from "../core/auth-urls";
 import { noValue, toAuthResult } from "./auth-result";
+import { withSessionOf } from "./own-session";
 import { signOut } from "./sign-out";
 import type { AuthProvider, AuthSiteConfig } from "../core/auth-site-config";
 import type { EmailLinkType } from "../core/email-link";
@@ -33,9 +34,6 @@ export interface AuthActions {
 
 /** Supabase answers these only when it tries to send the email, so each would show that an account exists. */
 const ERRORS_THAT_SHOW_AN_ACCOUNT = new Set(["over_email_send_rate_limit", "email_address_not_authorized"]);
-
-/** Like the error of auth-js for a call that needs a session. */
-const SESSION_MISSING = { name: "AuthSessionMissingError" };
 
 /** `getClient` runs only when an action runs, so a form can render on the server without a browser client. */
 export function createAuthActions(getClient: () => AuthClient, config: AuthSiteConfig): AuthActions {
@@ -79,12 +77,8 @@ export function createAuthActions(getClient: () => AuthClient, config: AuthSiteC
 
     updatePassword: ({ userId, password }) =>
       toAuthResult(async () => {
-        const { auth } = getClient();
-        const { data, error } = await auth.getSession();
-        if (error) {
-          return { error };
-        }
-        return data.session?.user.id === userId ? auth.updateUser({ password }) : { error: SESSION_MISSING };
+        const client = getClient();
+        return withSessionOf(client, userId, () => client.auth.updateUser({ password }));
       }, noValue),
 
     signOut: async ({ scope } = {}) => {

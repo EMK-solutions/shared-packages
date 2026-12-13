@@ -42,11 +42,10 @@
     "confirmation": "Nous avons envoyé un lien à {email}. Ouvrez-le pour confirmer votre adresse.",
     "recovery": "Si un compte utilise {email}, nous avons envoyé un lien pour choisir un nouveau mot de passe.",
     "hint": "Pas d'e-mail après quelques minutes ? Regardez dans les indésirables, ou renvoyez-le.",
-    "resend": "Renvoyer",
-    "resendWait": "Renvoyer dans {seconds} s",
+    "resend": "Renvoyer le lien",
+    "resendTooEarly": "Vous pouvez demander un autre e-mail une minute après le dernier envoi.",
     "resent": "E-mail renvoyé.",
-    "resentRecovery": "Si un compte utilise {email}, nous avons renvoyé le lien.",
-    "resendConfirmation": "Renvoyer l'e-mail de confirmation"
+    "resentRecovery": "Si un compte utilise {email}, nous avons renvoyé le lien."
   },
   "newPassword": {
     "title": "Choisir un nouveau mot de passe",
@@ -69,6 +68,7 @@
     "linkHelp": "Vous pouvez demander un nouveau lien depuis la page de connexion.",
     "signInNotFinished": "Ce navigateur n'a pas pu terminer la connexion. Reconnectez-vous. Si vous avez ouvert un lien reçu par e-mail, ouvrez-le dans le navigateur où vous l'avez demandé.",
     "retry": "Réessayer",
+    "back": "Retour",
     "logIn": "Aller à la connexion"
   },
   "errors": {
@@ -84,6 +84,10 @@
     "signInCancelled": "La connexion a été annulée.",
     "sessionMissing": "Votre session est terminée. Reconnectez-vous ou demandez un nouveau lien.",
     "emailSignInOff": "La connexion par mot de passe est désactivée. Connectez-vous autrement.",
+    "identityInUse": "Ce compte Google ou GitHub appartient déjà à un autre compte ici. Les comptes ne peuvent pas être fusionnés. Connectez-vous à l'autre compte, supprimez-le, puis associez à nouveau.",
+    "linkingOff": "L'association d'un autre compte est désactivée pour le moment.",
+    "lastSignInMethod": "C'est votre seul moyen de connexion, il reste donc en place.",
+    "emailInUse": "Dissociation impossible : l'adresse de votre connexion restante appartient à un autre compte.",
     "network": "Le service de connexion ne répond pas. Vérifiez votre connexion et réessayez.",
     "unexpected": "Une erreur est survenue. Réessayez."
   }

@@ -11,6 +11,10 @@ export const AUTH_ERROR_KEYS = [
   "signInCancelled",
   "sessionMissing",
   "emailSignInOff",
+  "identityInUse",
+  "linkingOff",
+  "lastSignInMethod",
+  "emailInUse",
   "network",
   "unexpected",
 ] as const;
@@ -38,6 +42,10 @@ const KEY_BY_CODE = new Map<string, AuthErrorKey>([
   ["session_not_found", "sessionMissing"],
   ["session_expired", "sessionMissing"],
   ["reauthentication_needed", "sessionMissing"],
+  ["identity_already_exists", "identityInUse"],
+  ["manual_linking_disabled", "linkingOff"],
+  ["single_identity_not_deletable", "lastSignInMethod"],
+  ["email_conflict_identity_not_deletable", "emailInUse"],
 ]);
 
 const KEY_BY_NAME = new Map<string, AuthErrorKey>([

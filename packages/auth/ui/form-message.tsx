@@ -1,15 +1,17 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CircleAlert, CircleCheck } from "lucide-react";
+import { CircleAlert, CircleCheck, Info } from "lucide-react";
 import { cn } from "@emk/workflow-ui/lib/utils";
 
 export interface FormMessageProps {
-  tone: "error" | "success";
+  tone: "error" | "success" | "info";
   /** Set it when the message stands in a live region already. */
   silent?: boolean;
   children: ReactNode;
 }
+
+const ICONS = { error: CircleAlert, success: CircleCheck, info: Info } as const;
 
 function roleOf(tone: FormMessageProps["tone"]): "alert" | "status" {
   return tone === "error" ? "alert" : "status";
@@ -18,7 +20,7 @@ function roleOf(tone: FormMessageProps["tone"]): "alert" | "status" {
 /** The result of an action. The text keeps the normal color: the dark `destructive` is too dark to read. */
 export function FormMessage({ tone, silent = false, children }: FormMessageProps): React.JSX.Element {
   const isError = tone === "error";
-  const Icon = isError ? CircleAlert : CircleCheck;
+  const Icon = ICONS[tone];
   return (
     <p
       role={silent ? undefined : roleOf(tone)}

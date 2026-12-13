@@ -252,6 +252,47 @@ describe("signOut with the real Supabase client", () => {
   });
 });
 
+it.each(COOKIES)("reads the person of an expired session in $cookie while the server is down", async ({ domain, padding }) => {
+  await expect(openTab(domain).readStoredUserId()).resolves.toBeNull();
+  await signIn(-60, { domain, padding });
+  server.refresh = failing;
+  await expect(openTab(domain).readStoredUserId()).resolves.toBe("user-1");
+});
+
+describe("removeSessionOf", () => {
+  it.each(COOKIES)("removes the session of the person in $cookie without a logout call", async ({ domain, padding, names }) => {
+    const tab = await signIn(-60, { domain, padding });
+    expect(cookieNames()).toEqual(names);
+    await tab.removeSessionOf("user-1");
+    expect(cookieNames()).toEqual([]);
+    expect(calls).not.toContain("logout");
+  });
+
+  it.each(COOKIES)("keeps the session of another person in $cookie", async ({ domain, padding, names }) => {
+    const tab = await signIn(3600, { domain, padding });
+    const before = document.cookie;
+    await tab.removeSessionOf("user-2");
+    expect(document.cookie).toBe(before);
+    expect(cookieNames()).toEqual(names);
+  });
+
+  it.each(["", `${COOKIE}=base64-broken`, `${COOKIE}=null`])("changes nothing when the stored text is '%s'", async (cookie) => {
+    document.cookie = cookie;
+    const before = document.cookie;
+    await openTab().removeSessionOf("user-1");
+    expect(document.cookie).toBe(before);
+  });
+
+  it("tells the other tabs", async () => {
+    const tab = await signIn(3600);
+    const events: string[] = [];
+    openTab().auth.onAuthStateChange((event) => void events.push(event));
+    await tab.removeSessionOf("user-1");
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(events).toContain("SIGNED_OUT"));
+  });
+});
+
 it("names the cookie like the library", async () => {
   await signIn(3600);
   expect(cookieNames()).toEqual([sessionCookieName(PROJECT_URL)]);

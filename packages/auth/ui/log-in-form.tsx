@@ -8,7 +8,7 @@ import { AuthField } from "./auth-field";
 import { AuthForm } from "./auth-form";
 import { AuthLink } from "./auth-link";
 import { PasswordField } from "./password-field";
-import { ResendConfirmation } from "./resend-confirmation";
+import { ResendEmail } from "./resend-email";
 import { SignInOptions } from "./sign-in-options";
 import { useSignInAttempt } from "./use-sign-in-attempt";
 import type { AuthActions } from "../actions/create-auth-actions";
@@ -31,6 +31,8 @@ export function LogInForm(props: LogInFormProps): React.JSX.Element {
   const t = useTranslations("auth");
   const { pending, providerError, emailError, continueWith, submitEmail } = useSignInAttempt(actions, next);
   const [triedEmail, setTriedEmail] = useState("");
+  // Kept here, because another try to log in removes the resend button and shows it again.
+  const [resent, setResent] = useState<{ email: string; at: number } | null>(null);
 
   function logIn(read: ReadField): void {
     const email = read("email");
@@ -67,7 +69,12 @@ export function LogInForm(props: LogInFormProps): React.JSX.Element {
           error={emailError}
           errorAction={
             emailError === "emailNotConfirmed" ? (
-              <ResendConfirmation onResend={() => actions.resendConfirmation({ email: triedEmail, next })} />
+              <ResendEmail
+                sentAt={resent?.email === triedEmail ? resent.at : null}
+                onResend={() => actions.resendConfirmation({ email: triedEmail, next })}
+                onSent={(at) => setResent({ email: triedEmail, at })}
+                sentText={t("sent.resent")}
+              />
             ) : null
           }
           onSubmit={logIn}

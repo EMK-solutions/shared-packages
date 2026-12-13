@@ -51,6 +51,18 @@ describe.each(["en", "fr"] as const)("AuthErrorPanel in %s", (locale) => {
     expect(shownLinks()).toEqual([[errorPage.retry, next], logInAgain]);
   });
 
+  it.each(["identityInUse", "linkingOff"] as const)("goes back to the allowed return address after %s", (reason) => {
+    const next = "/en/settings/account";
+    renderAuth(<AuthErrorPanel reason={reason} next={next} config={TEST_CONFIG} />, locale);
+    const logInAfter = [errorPage.logIn, `${TEST_CONFIG.paths.login}?next=${encodeURIComponent(next)}`];
+    expect(shownLinks()).toEqual([[errorPage.back, next], logInAfter]);
+  });
+
+  it.each([null, "https://evil.example/"])("does not go back to %s", (next) => {
+    renderAuth(<AuthErrorPanel reason="identityInUse" next={next} config={TEST_CONFIG} />, locale);
+    expect(shownLinks()).toEqual([logIn]);
+  });
+
   it.each(["https://evil.example/", "/en/auth/update-password"])("never offers the address %s again", (next) => {
     renderAuth(<AuthErrorPanel reason="network" next={next} config={TEST_CONFIG} />, locale);
     expect(shownLinks()).toEqual([logIn]);

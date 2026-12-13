@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SignUpForm } from "./sign-up-form";
@@ -38,11 +38,11 @@ describe("SignUpForm", () => {
   });
 
   it("sends the confirmation email again to the same address", async () => {
-    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.useFakeTimers({ toFake: ["Date"] });
     const actions = fakeAuthActions();
     await signUp(actions, "long enough");
-    await act(() => vi.advanceTimersByTimeAsync(60_000));
-    await userEvent.click(screen.getByRole("button", { name: "Send again" }));
+    vi.setSystemTime(Date.now() + 60_000);
+    await userEvent.click(screen.getByRole("button", { name: "Send the link again" }));
     expect(actions.resendConfirmation).toHaveBeenCalledExactlyOnceWith({ email: EMAIL, next: NEXT });
   });
 
