@@ -1,16 +1,14 @@
 export const AUTH_ERROR_KEYS = [
-  "invalidCredentials",
-  "emailNotConfirmed",
-  "accountExists",
   "signUpClosed",
-  "weakPassword",
-  "samePassword",
   "rateLimited",
   "linkExpired",
   "linkOtherBrowser",
+  /** A wrong, used or expired email code, or an unknown address. Only the code form and `verifyEmailCode` give it. */
+  "codeInvalid",
   "signInCancelled",
   "sessionMissing",
-  "emailSignInOff",
+  /** A password link from an older email. Nobody uses passwords any more. */
+  "passwordLinkRetired",
   "identityInUse",
   "linkingOff",
   "lastSignInMethod",
@@ -24,13 +22,7 @@ export type AuthErrorKey = (typeof AUTH_ERROR_KEYS)[number];
 
 // Maps, not objects: a code from a URL such as "toString" must not find an inherited member.
 const KEY_BY_CODE = new Map<string, AuthErrorKey>([
-  ["invalid_credentials", "invalidCredentials"],
-  ["email_not_confirmed", "emailNotConfirmed"],
-  ["user_already_exists", "accountExists"],
-  ["email_exists", "accountExists"],
   ["signup_disabled", "signUpClosed"],
-  ["weak_password", "weakPassword"],
-  ["same_password", "samePassword"],
   ["over_email_send_rate_limit", "rateLimited"],
   ["over_request_rate_limit", "rateLimited"],
   ["otp_expired", "linkExpired"],

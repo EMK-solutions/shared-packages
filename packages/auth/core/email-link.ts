@@ -16,7 +16,7 @@ export function parseEmailLinkType(value: string | null): EmailLinkType | null {
   return EMAIL_LINK_TYPES.find((known) => known === value) ?? null;
 }
 
-/** These links lead to the new-password page, so they need email sign-in. */
+/** These links led to the new-password page. Nobody has a password any more, so they are refused. */
 export function isPasswordLink(type: EmailLinkType | null): boolean {
   return type === "recovery" || type === "invite";
 }

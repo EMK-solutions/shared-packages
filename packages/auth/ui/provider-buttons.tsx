@@ -11,7 +11,7 @@ export interface ProviderButtonsProps {
   onSelect: (provider: AuthProvider) => void;
 }
 
-/** One button per provider, in the given order. */
+/** One button per provider, in the given order. It shows the name; screen readers hear the whole action. */
 export function ProviderButtons({ providers, disabled, onSelect }: ProviderButtonsProps): React.JSX.Element {
   const t = useTranslations("auth.logIn");
   return (
@@ -25,10 +25,11 @@ export function ProviderButtons({ providers, disabled, onSelect }: ProviderButto
             variant="outline"
             className="w-full"
             disabled={disabled}
+            aria-label={t(provider)}
             onClick={() => onSelect(provider)}
           >
             <Icon />
-            {t(provider)}
+            {t(`${provider}Button`)}
           </Button>
         );
       })}

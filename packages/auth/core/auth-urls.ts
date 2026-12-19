@@ -1,4 +1,3 @@
-import { isPasswordLink } from "./email-link";
 import { resolveSafeNext } from "./safe-next";
 import type { AuthErrorKey } from "./auth-error";
 import type { AuthSiteConfig } from "./auth-site-config";
@@ -48,7 +47,10 @@ export function errorPath(reason: AuthErrorKey, config: AuthSiteConfig, options:
   return `${config.paths.error}?${query}`;
 }
 
-/** Where a confirmed email link ends: recovery and invite need a new password first. */
-export function afterEmailLink(type: EmailLinkType, next: string | null, config: AuthSiteConfig): string {
-  return isPasswordLink(type) ? config.paths.updatePassword : returnAddress(next, config);
+/**
+ * Where a confirmed email link ends: the return address, for every type. A password link never gets here, because
+ * the confirm page refuses it.
+ */
+export function afterEmailLink(_type: EmailLinkType, next: string | null, config: AuthSiteConfig): string {
+  return returnAddress(next, config);
 }

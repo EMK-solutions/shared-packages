@@ -16,8 +16,12 @@ export interface ResendEmailProps {
   onResend: () => Promise<AuthResult>;
   /** Called after each send, with its clock time. */
   onSent: (sentAt: number) => void;
+  /** The text of the button, for example "Send a new code". */
+  label: string;
   /** Says that the email went out. */
   sentText: string;
+  /** While another action of the form runs, for example the log-in that this email serves. */
+  disabled?: boolean;
 }
 
 function isTooEarly(sentAt: number | null): boolean {
@@ -30,7 +34,8 @@ function isTooEarly(sentAt: number | null): boolean {
 }
 
 /** Sends an email again, only on a click. Within a minute of the last one, a click says why it must wait and sends nothing. */
-export function ResendEmail({ sentAt, onResend, onSent, sentText }: ResendEmailProps): React.JSX.Element {
+export function ResendEmail(props: ResendEmailProps): React.JSX.Element {
+  const { sentAt, onResend, onSent, label, sentText, disabled = false } = props;
   const t = useTranslations("auth");
   const { pending, error, submit } = useAuthSubmit();
   const [notice, setNotice] = useState<"sent" | "tooEarly" | null>(null);
@@ -67,9 +72,9 @@ export function ResendEmail({ sentAt, onResend, onSent, sentText }: ResendEmailP
         ) : null}
       </div>
       {error ? <FormMessage tone="error">{t(`errors.${error}`)}</FormMessage> : null}
-      {/* Never disabled, so it keeps the focus. `useAuthSubmit` ignores a click while a send runs. */}
-      <Button type="button" variant="outline" className="w-full" onClick={handleClick}>
-        {t("sent.resend")}
+      {/* Not disabled while it sends, so it keeps the focus. `useAuthSubmit` ignores a click while a send runs. */}
+      <Button type="button" variant="outline" className="w-full" disabled={disabled} onClick={handleClick}>
+        {label}
       </Button>
     </>
   );

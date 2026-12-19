@@ -12,8 +12,6 @@ const CONFIG: AuthSiteConfig = {
   landingUrl: `${SPA}/en`,
   paths: {
     login: "/en/auth/login",
-    signUp: "/en/auth/sign-up",
-    forgotPassword: "/en/auth/forgot-password",
     updatePassword: "/en/auth/update-password",
     confirm: "/en/auth/confirm",
     callback: "/auth/callback",
@@ -99,11 +97,7 @@ describe("the return address on the way to log-in", () => {
 });
 
 describe("afterEmailLink", () => {
-  it.each(["recovery", "invite"] as const)("sends %s to the new-password page", (type) => {
-    expect(afterEmailLink(type, "/en/media", CONFIG)).toBe(CONFIG.paths.updatePassword);
-  });
-
-  it.each(["signup", "email", "magiclink", "email_change"] as const)("sends %s to the return address", (type) => {
+  it.each(["signup", "email", "magiclink", "email_change", "recovery", "invite"] as const)("sends %s to the return address", (type) => {
     expect(afterEmailLink(type, "/en/media", CONFIG)).toBe("/en/media");
     expect(afterEmailLink(type, "https://evil.example/", CONFIG)).toBe(CONFIG.landingUrl);
   });

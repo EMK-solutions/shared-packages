@@ -34,8 +34,6 @@ export function AuthErrorPanel(props: AuthErrorPanelProps): React.JSX.Element {
   const expired = reason === "linkExpired";
   const passwordLink = isPasswordLink(linkType);
   const otherBrowser = reason === "linkOtherBrowser";
-  const offersNewLink =
-    config.emailSignIn && (reason === "sessionMissing" || (passwordLink && (expired || otherBrowser)));
   const explainsNewLink = config.emailSignIn && expired && !passwordLink;
   const returnHref = resolveSafeNext(next, config.allowedReturnOrigins);
   const retryHref = RETRY_REASONS.has(reason) ? returnHref : null;
@@ -57,13 +55,7 @@ export function AuthErrorPanel(props: AuthErrorPanelProps): React.JSX.Element {
             <a href={retryHref}>{t("errorPage.retry")}</a>
           </Button>
         ) : null}
-        {offersNewLink ? (
-          // The French label needs a second line on a narrow phone.
-          <Button asChild className="h-auto min-h-9 w-full whitespace-normal text-center">
-            <a href={config.paths.forgotPassword}>{t("errorPage.newLink")}</a>
-          </Button>
-        ) : null}
-        <Button asChild variant={offersNewLink || retryHref || backHref ? "outline" : "default"} className="w-full">
+        <Button asChild variant={retryHref || backHref ? "outline" : "default"} className="w-full">
           <a href={logInPath(next, config)}>{t("errorPage.logIn")}</a>
         </Button>
       </div>

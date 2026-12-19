@@ -1,5 +1,5 @@
 import { callbackUrl } from "../core/auth-urls";
-import { canDisconnect } from "../core/sign-in-identities";
+import { canDisconnect, hasEmailCode } from "../core/sign-in-identities";
 import { noValue, toAuthResult } from "./auth-result";
 import { withSessionOf } from "./own-session";
 import { signOutOtherDevices } from "./sign-out";
@@ -56,7 +56,11 @@ export function createAccountActions(getClient: () => AuthClient, config: AuthSi
     }
     const identity = data.identities.find((candidate) => candidate.identity_id === identityId);
     if (identity) {
-      if (!canDisconnect(data.identities.map(toSignInMethod), identityId, config)) {
+      // Codes go to the address of the account. `withSessionOf` has checked that the session is the person's.
+      const { data: stored } = await auth.getSession();
+      const user = stored.session?.user;
+      const emailCode = hasEmailCode(config, user?.email ?? null, Boolean(user?.email_confirmed_at));
+      if (!canDisconnect(data.identities.map(toSignInMethod), identityId, config, emailCode)) {
         return { error: LAST_METHOD };
       }
       const unlinked = await auth.unlinkIdentity(identity);

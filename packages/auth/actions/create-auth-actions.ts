@@ -1,6 +1,5 @@
-import { callbackUrl, emailLinkUrl, returnAddress } from "../core/auth-urls";
+import { callbackUrl } from "../core/auth-urls";
 import { noValue, toAuthResult } from "./auth-result";
-import { withSessionOf } from "./own-session";
 import { signOut } from "./sign-out";
 import type { AuthProvider, AuthSiteConfig } from "../core/auth-site-config";
 import type { EmailLinkType } from "../core/email-link";
@@ -9,40 +8,42 @@ import type { AuthClient, SignOutScope } from "./sign-out";
 
 /** Everything a person or a script can do to sign in or out. No action throws, and none logs its input. */
 export interface AuthActions {
-  signInWithPassword(input: { email: string; password: string }): Promise<AuthResult>;
   /** Sends the browser to the provider. */
   signInWithProvider(input: { provider: AuthProvider; next: string | null }): Promise<AuthResult>;
   /** Finishes a sign-in that returned with a code. The code works once, in the browser that started the sign-in. */
   exchangeCode(input: { code: string }): Promise<AuthResult>;
-  /** `signedIn` is false when the address must be confirmed first. */
-  signUp(input: { email: string; password: string; next: string | null }): Promise<AuthResult<{ signedIn: boolean }>>;
-  resendConfirmation(input: { email: string; next: string | null }): Promise<AuthResult>;
   /**
-   * Succeeds for an unknown address too, so it does not tell who has an account. Supabase sends an email only
-   * to an address that has one, so the email limit and a refused address count as success.
+   * Sends a log-in code to the address, only when an account uses it. Never creates an account. The answer is the same
+   * for an unknown address, an unconfirmed one, and an address that got a code less than a minute ago.
    */
-  requestPasswordReset(input: { email: string }): Promise<AuthResult>;
+  sendEmailCode(input: { email: string }): Promise<AuthResult>;
+  /** Logs in with the code. A wrong, used or expired code, and an unknown address, give `codeInvalid`. */
+  verifyEmailCode(input: { email: string; code: string }): Promise<AuthResult>;
   /** Uses the link up: a second call with the same token fails. */
   confirmEmailLink(input: { tokenHash: string; type: EmailLinkType }): Promise<AuthResult>;
-  /**
-   * Changes the password of `userId` only. Another tab can replace the session while the form is open, and
-   * Supabase would then change the password of the other account. That gives `sessionMissing`.
-   */
-  updatePassword(input: { userId: string; password: string }): Promise<AuthResult>;
   signOut(input?: { scope?: SignOutScope }): Promise<AuthResult>;
 }
 
-/** Supabase answers these only when it tries to send the email, so each would show that an account exists. */
-const ERRORS_THAT_SHOW_AN_ACCOUNT = new Set(["over_email_send_rate_limit", "email_address_not_authorized"]);
+/**
+ * Each of these tells something about the address, so sending a code answers them as success. Supabase answers the
+ * first two only when it tries to send the email. It answers `otp_disabled` to an unknown address and
+ * `signup_disabled` to an unconfirmed one while sign-up is off (P7.5, F13).
+ */
+const ERRORS_THAT_SHOW_AN_ACCOUNT = new Set([
+  "over_email_send_rate_limit",
+  "email_address_not_authorized",
+  "otp_disabled",
+  "signup_disabled",
+]);
+
+/** The same as the success of the call, when its error would tell whether the address has an account. */
+function hidingTheAccount<R extends { error: { code?: string } | null }>(response: R): R | { error: null } {
+  return ERRORS_THAT_SHOW_AN_ACCOUNT.has(response.error?.code ?? "") ? { error: null } : response;
+}
 
 /** `getClient` runs only when an action runs, so a form can render on the server without a browser client. */
 export function createAuthActions(getClient: () => AuthClient, config: AuthSiteConfig): AuthActions {
-  const confirmationUrl = (next: string | null): string => emailLinkUrl(returnAddress(next, config), config);
-
   return {
-    signInWithPassword: ({ email, password }) =>
-      toAuthResult(async () => getClient().auth.signInWithPassword({ email, password }), noValue),
-
     signInWithProvider: ({ provider, next }) =>
       toAuthResult(
         async () => getClient().auth.signInWithOAuth({ provider, options: { redirectTo: callbackUrl(next, config) } }),
@@ -51,35 +52,22 @@ export function createAuthActions(getClient: () => AuthClient, config: AuthSiteC
 
     exchangeCode: ({ code }) => toAuthResult(async () => getClient().auth.exchangeCodeForSession(code), noValue),
 
-    signUp: ({ email, password, next }) =>
+    sendEmailCode: ({ email }) =>
       toAuthResult(
-        async () => getClient().auth.signUp({ email, password, options: { emailRedirectTo: confirmationUrl(next) } }),
-        ({ data }) => ({ signedIn: data.session !== null }),
-      ),
-
-    resendConfirmation: ({ email, next }) =>
-      toAuthResult(
-        async () =>
-          getClient().auth.resend({ type: "signup", email, options: { emailRedirectTo: confirmationUrl(next) } }),
+        async () => hidingTheAccount(await getClient().auth.signInWithOtp({ email, options: { shouldCreateUser: false } })),
         noValue,
       ),
 
-    requestPasswordReset: ({ email }) =>
-      toAuthResult(async () => {
-        const { error } = await getClient().auth.resetPasswordForEmail(email, {
-          redirectTo: emailLinkUrl(config.paths.updatePassword, config),
-        });
-        return { error: ERRORS_THAT_SHOW_AN_ACCOUNT.has(error?.code ?? "") ? null : error };
-      }, noValue),
+    verifyEmailCode: async ({ email, code }) => {
+      const result = await toAuthResult(
+        async () => getClient().auth.verifyOtp({ email, token: code, type: "email" }),
+        noValue,
+      );
+      return !result.ok && result.error === "linkExpired" ? { ok: false, error: "codeInvalid" } : result;
+    },
 
     confirmEmailLink: ({ tokenHash, type }) =>
       toAuthResult(async () => getClient().auth.verifyOtp({ token_hash: tokenHash, type }), noValue),
-
-    updatePassword: ({ userId, password }) =>
-      toAuthResult(async () => {
-        const client = getClient();
-        return withSessionOf(client, userId, () => client.auth.updateUser({ password }));
-      }, noValue),
 
     signOut: async ({ scope } = {}) => {
       try {

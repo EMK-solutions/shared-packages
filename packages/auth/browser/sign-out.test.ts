@@ -45,14 +45,19 @@ function session(secondsLeft: number, refreshToken: string, padding = ""): objec
   };
 }
 
+/** A log-in with a code from an email, which `/verify` answers with a session. */
+const EMAIL_CODE = { email: "person@example.com", token: "12345678", type: "email" } as const;
+/** A change that `/user` answers, like any change of the account. */
+const PROFILE_CHANGE = { data: { theme: "dark" } };
+
 /** The auth server: one answer for each address. */
-const server = { password: never, refresh: never, logout: never, user: never, verify: never };
+const server = { refresh: never, logout: never, user: never, verify: never };
 const calls: string[] = [];
 
 async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   const { pathname, searchParams } = new URL(String(input));
   const grant = searchParams.get("grant_type");
-  const name = grant === "password" ? "password" : grant === "refresh_token" ? "refresh" : pathname.split("/").at(-1);
+  const name = grant === "refresh_token" ? "refresh" : pathname.split("/").at(-1);
   calls.push(String(name));
   return server[name as keyof typeof server]();
 }
@@ -71,9 +76,9 @@ function openTab(cookieDomain?: string): AuthBrowserClient {
 
 /** Lets the real library write the session cookie. Returns the tab that signed in. */
 async function signIn(secondsLeft: number, { domain, padding }: { domain?: string; padding?: string } = {}): Promise<AuthBrowserClient> {
-  server.password = json(session(secondsLeft, "old-refresh", padding));
+  server.verify = json(session(secondsLeft, "old-refresh", padding));
   const tab = openTab(domain);
-  const { error } = await tab.auth.signInWithPassword({ email: "person@example.com", password: "a-test-password" });
+  const { error } = await tab.auth.verifyOtp(EMAIL_CODE);
   expect(error).toBeNull();
   return tab;
 }
@@ -150,7 +155,7 @@ describe("signOut with the real Supabase client", () => {
 
   it("ends a valid session when the logout call gets no answer", async () => {
     await expectSignedOut(await signIn(3600));
-    expect(calls).toEqual(["password", "logout"]);
+    expect(calls).toEqual(["verify", "logout"]);
   });
 
   it("removes the code verifiers of sign-ins that did not finish", async () => {
@@ -163,7 +168,7 @@ describe("signOut with the real Supabase client", () => {
   it("keeps the session gone when a late answer to another call writes it back", async () => {
     const tab = await signIn(3600);
     server.user = later(json({ id: "user-1", aud: "authenticated" }), SIGN_OUT_LIMIT_MS + 1000);
-    const update = tab.auth.updateUser({ password: "a-new-test-password" });
+    const update = tab.auth.updateUser(PROFILE_CHANGE);
     await vi.advanceTimersByTimeAsync(1);
     await expectSignedOut(tab);
     await expect(update).resolves.toMatchObject({ error: null });
@@ -175,14 +180,14 @@ describe("signOut with the real Supabase client", () => {
     await vi.advanceTimersByTimeAsync(SIGN_OUT_LIMIT_MS);
     await result;
     server.user = json({ id: "user-1", aud: "authenticated" });
-    server.password = json(session(3600, "next-refresh"));
-    await tab.auth.signInWithPassword({ email: "person@example.com", password: "a-test-password" });
-    await tab.auth.updateUser({ password: "a-new-test-password" });
+    server.verify = json(session(3600, "next-refresh"));
+    await tab.auth.verifyOtp(EMAIL_CODE);
+    await tab.auth.updateUser(PROFILE_CHANGE);
     expect(cookieNames()).toEqual([COOKIE]);
   });
 
   it.each([
-    { event: "a password link", open: (tab: AuthBrowserClient) => tab.auth.verifyOtp({ token_hash: "hash", type: "recovery" }) },
+    { event: "an email link", open: (tab: AuthBrowserClient) => tab.auth.verifyOtp({ token_hash: "hash", type: "email" }) },
     // The other site stores a session without a message to this tab. This tab then refreshes it.
     {
       event: "a refresh of a session from the other site",
@@ -203,7 +208,7 @@ describe("signOut with the real Supabase client", () => {
     await signOut(tab);
     expect(cookieNames()).toEqual([]);
     await open(tab, oldCookie);
-    await expect(tab.auth.updateUser({ password: "a-new-test-password" })).resolves.toMatchObject({ error: null });
+    await expect(tab.auth.updateUser(PROFILE_CHANGE)).resolves.toMatchObject({ error: null });
     expect(cookieNames()).toEqual([COOKIE]);
   });
 
@@ -216,8 +221,8 @@ describe("signOut with the real Supabase client", () => {
     await other.auth.signInWithOAuth({ provider: "google", options: { skipBrowserRedirect: true } });
     const verifiers = cookieNames();
     expect(verifiers).toHaveLength(3);
-    server.password = json(session(3600, "next-refresh"));
-    await other.auth.signInWithPassword({ email: "person@example.com", password: "a-test-password" });
+    server.verify = json(session(3600, "next-refresh"));
+    await other.auth.verifyOtp(EMAIL_CODE);
     await vi.advanceTimersByTimeAsync(SIGN_OUT_LIMIT_MS);
     await expect(result).resolves.toEqual({ ok: false, error: "network" });
     expect(cookieNames()).toEqual(expect.arrayContaining([...verifiers, COOKIE]));

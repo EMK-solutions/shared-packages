@@ -12,8 +12,6 @@ const CONFIG: AuthSiteConfig = {
   landingUrl: "/landing",
   paths: {
     login: "/en/auth/login",
-    signUp: "/en/auth/sign-up",
-    forgotPassword: "/en/auth/forgot-password",
     updatePassword: "/en/auth/update-password",
     confirm: "/en/auth/confirm",
     callback: "/auth/callback",

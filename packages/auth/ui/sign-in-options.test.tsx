@@ -22,20 +22,23 @@ function renderOptions(props: Partial<SignInOptionsProps> = {}): HTMLElement {
         Email
         <input />
       </label>
-      <input aria-label="Password" type="password" />
+      <input aria-label="Code" />
     </SignInOptions>,
   );
   return container;
 }
 
 function buttonNames(): (string | null)[] {
-  return screen.getAllByRole("button").map((button) => button.textContent);
+  // The accessible name: the visible text is only the name of the provider.
+  return screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent);
 }
 
 describe("SignInOptions", () => {
   it("lists the providers in the given order, then email, with no field and no separator", () => {
     const container = renderOptions({ config: { providers: ["github", "google"], emailSignIn: true } });
     expect(buttonNames()).toEqual(["Continue with GitHub", "Continue with Google", "Continue with email"]);
+    // Short visible text, with the icon; the accessible name contains it.
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["GitHub", "Google", "Email"]);
     expect(container.querySelector("input")).toBeNull();
     expect(screen.queryByText("or")).toBeNull();
   });
@@ -54,11 +57,11 @@ describe("SignInOptions", () => {
     await user.tab();
     await user.tab();
     await user.tab();
-    expect(document.activeElement?.textContent).toBe("Continue with email");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Continue with email");
     await user.keyboard(key);
     expect(document.activeElement).toBe(screen.getByLabelText("Email"));
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByLabelText("Password"));
+    expect(document.activeElement).toBe(screen.getByLabelText("Code"));
   });
 
   it("shows the form directly without providers, and does not take the focus", () => {

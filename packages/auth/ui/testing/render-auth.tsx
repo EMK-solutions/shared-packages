@@ -17,8 +17,6 @@ export const TEST_CONFIG: AuthSiteConfig = {
   landingUrl: "https://app.example/en",
   paths: {
     login: "/en/auth/login",
-    signUp: "/en/auth/sign-up",
-    forgotPassword: "/en/auth/forgot-password",
     updatePassword: "/en/auth/update-password",
     confirm: "/en/auth/confirm",
     callback: "/auth/callback",
@@ -30,14 +28,11 @@ export const TEST_CONFIG: AuthSiteConfig = {
 export function fakeAuthActions(): Mocked<AuthActions> {
   const succeed = async (): Promise<{ ok: true; value: null }> => ({ ok: true, value: null });
   return {
-    signInWithPassword: vi.fn<AuthActions["signInWithPassword"]>(succeed),
     signInWithProvider: vi.fn<AuthActions["signInWithProvider"]>(succeed),
     exchangeCode: vi.fn<AuthActions["exchangeCode"]>(succeed),
-    signUp: vi.fn<AuthActions["signUp"]>(async () => ({ ok: true, value: { signedIn: false } })),
-    resendConfirmation: vi.fn<AuthActions["resendConfirmation"]>(succeed),
-    requestPasswordReset: vi.fn<AuthActions["requestPasswordReset"]>(succeed),
+    sendEmailCode: vi.fn<AuthActions["sendEmailCode"]>(succeed),
+    verifyEmailCode: vi.fn<AuthActions["verifyEmailCode"]>(succeed),
     confirmEmailLink: vi.fn<AuthActions["confirmEmailLink"]>(succeed),
-    updatePassword: vi.fn<AuthActions["updatePassword"]>(succeed),
     signOut: vi.fn<AuthActions["signOut"]>(succeed),
   };
 }

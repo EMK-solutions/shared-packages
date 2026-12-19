@@ -6,6 +6,7 @@ import { AUTH_ERROR_KEYS } from "../core/auth-error";
 import { authMessages } from "../messages";
 import { AuthErrorPanel } from "./auth-error-panel";
 import { renderAuth, TEST_CONFIG } from "./testing/render-auth";
+import type { AuthErrorKey } from "../core/auth-error";
 import type { EmailLinkType } from "../core/email-link";
 
 afterEach(cleanup);
@@ -17,31 +18,36 @@ function shownLinks(): (string | null)[][] {
 describe.each(["en", "fr"] as const)("AuthErrorPanel in %s", (locale) => {
   const { errors, errorPage } = authMessages[locale];
   const logIn = [errorPage.logIn, TEST_CONFIG.paths.login];
-  const newLink = [errorPage.newLink, TEST_CONFIG.paths.forgotPassword];
 
   it.each(AUTH_ERROR_KEYS)("explains %s and links on", (reason) => {
     renderAuth(<AuthErrorPanel reason={reason} config={TEST_CONFIG} />, locale);
     const text = reason === "linkOtherBrowser" ? errorPage.signInNotFinished : errors[reason];
     expect(screen.getByText(text)).toBeTruthy();
-    expect(shownLinks()).toEqual(reason === "sessionMissing" ? [newLink, logIn] : [logIn]);
+    expect(shownLinks()).toEqual([logIn]);
   });
 
   it.each<[EmailLinkType | null, boolean]>([
-    ["recovery", true],
-    ["invite", true],
-    ["signup", false],
-    ["email", false],
-    [null, false],
-  ])("after an expired link of type %s, offers a new password link: %s", (linkType, offersNewLink) => {
+    ["recovery", false],
+    ["invite", false],
+    ["signup", true],
+    ["email", true],
+    [null, true],
+  ])("after an expired link of type %s, explains where to get a new one: %s", (linkType, explains) => {
     renderAuth(<AuthErrorPanel reason="linkExpired" linkType={linkType} config={TEST_CONFIG} />, locale);
-    expect(shownLinks()).toEqual(offersNewLink ? [newLink, logIn] : [logIn]);
-    expect(screen.queryByText(errorPage.linkHelp) !== null).toBe(!offersNewLink);
+    expect(shownLinks()).toEqual([logIn]);
+    expect(screen.queryByText(errorPage.linkHelp) !== null).toBe(explains);
   });
 
-  it.each<EmailLinkType>(["recovery", "invite"])("offers a new link for a %s link from another browser", (linkType) => {
-    renderAuth(<AuthErrorPanel reason="linkOtherBrowser" linkType={linkType} config={TEST_CONFIG} />, locale);
-    expect(screen.getByText(errors.linkOtherBrowser)).toBeTruthy();
-    expect(shownLinks()).toEqual([newLink, logIn]);
+  it.each<[AuthErrorKey, EmailLinkType | null]>([
+    ["passwordLinkRetired", "recovery"],
+    ["linkOtherBrowser", "invite"],
+    ["sessionMissing", null],
+    ["linkExpired", "recovery"],
+  ])("never links to a password page after %s", (reason, linkType) => {
+    renderAuth(<AuthErrorPanel reason={reason} linkType={linkType} config={TEST_CONFIG} />, locale);
+    expect(shownLinks()).toEqual([logIn]);
+    const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href") ?? "");
+    expect(hrefs.filter((href) => href.includes("password"))).toEqual([]);
   });
 
   it.each(["network", "rateLimited"] as const)("offers the allowed return address again after %s", (reason) => {

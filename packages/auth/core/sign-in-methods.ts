@@ -5,5 +5,5 @@ import type { AuthProvider } from "./auth-site-config";
 /** The order is the order of the buttons. */
 export const SIGN_IN_PROVIDERS: readonly AuthProvider[] = ["google", "github"];
 
-/** Turns email and password sign-in off on every site. Google and GitHub stay. */
+/** Turns the log-in with email codes off on every site. Google and GitHub stay. */
 export const EMAIL_SIGN_IN: boolean = true;

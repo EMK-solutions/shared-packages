@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AUTH_ERROR_KEYS } from "../core/auth-error";
 import { authMessages, authMessagesFor } from "./index";
 
-/** Each message path with its sorted placeholders, for example "field.passwordHint" and ["{min}"]. */
+/** Each message path with its sorted placeholders, for example "signedIn.body" and ["{account}"]. */
 function placeholders(messages: object): Record<string, string[]> {
   return Object.fromEntries(
     Object.entries(messages).flatMap(([group, texts]) =>
@@ -17,7 +17,7 @@ function placeholders(messages: object): Record<string, string[]> {
 describe("auth messages", () => {
   it("has the same keys and placeholders in both languages", () => {
     const english = placeholders(authMessages.en);
-    expect(english["field.passwordHint"]).toEqual(["{min}"]);
+    expect(english["signedIn.body"]).toEqual(["{account}"]);
     expect(placeholders(authMessages.fr)).toEqual(english);
   });
 

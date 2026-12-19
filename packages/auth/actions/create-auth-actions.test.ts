@@ -14,18 +14,15 @@ const CONFIG: AuthSiteConfig = {
   landingUrl: LANDING,
   paths: {
     login: "/en/auth/login",
-    signUp: "/en/auth/sign-up",
-    forgotPassword: "/en/auth/forgot-password",
     updatePassword: "/en/auth/update-password",
     confirm: "/en/auth/confirm",
     callback: "/auth/callback",
     error: "/en/auth/error",
   },
 };
-const CONFIRM = "https://www.example.com/en/auth/confirm?next=";
 const CALLBACK = "https://www.example.com/auth/callback?next=";
 const FOREIGN = "https://evil.example/";
-const ACCOUNT = { email: "a@example.com", password: "long-password" };
+const ACCOUNT = { email: "a@example.com" };
 
 interface ActionCase {
   name: string;
@@ -36,12 +33,6 @@ interface ActionCase {
 
 /** Each action with the exact Supabase call it makes. */
 const CASES: ActionCase[] = [
-  {
-    name: "signInWithPassword",
-    run: (a) => a.signInWithPassword(ACCOUNT),
-    method: "signInWithPassword",
-    args: [ACCOUNT],
-  },
   {
     name: "signInWithProvider",
     run: (a) => a.signInWithProvider({ provider: "google", next: "/en/media" }),
@@ -55,36 +46,22 @@ const CASES: ActionCase[] = [
     args: ["one-time-code"],
   },
   {
-    name: "signUp",
-    run: (a) => a.signUp({ ...ACCOUNT, next: "/en/media" }),
-    method: "signUp",
-    args: [{ ...ACCOUNT, options: { emailRedirectTo: `${CONFIRM}%2Fen%2Fmedia` } }],
+    name: "sendEmailCode",
+    run: (a) => a.sendEmailCode({ email: ACCOUNT.email }),
+    method: "signInWithOtp",
+    args: [{ email: ACCOUNT.email, options: { shouldCreateUser: false } }],
   },
   {
-    name: "resendConfirmation",
-    run: (a) => a.resendConfirmation({ email: ACCOUNT.email, next: null }),
-    method: "resend",
-    args: [
-      { type: "signup", email: ACCOUNT.email, options: { emailRedirectTo: `${CONFIRM}${encodeURIComponent(LANDING)}` } },
-    ],
-  },
-  {
-    name: "requestPasswordReset",
-    run: (a) => a.requestPasswordReset({ email: ACCOUNT.email }),
-    method: "resetPasswordForEmail",
-    args: [ACCOUNT.email, { redirectTo: `${CONFIRM}%2Fen%2Fauth%2Fupdate-password` }],
+    name: "verifyEmailCode",
+    run: (a) => a.verifyEmailCode({ email: ACCOUNT.email, code: "12345678" }),
+    method: "verifyOtp",
+    args: [{ email: ACCOUNT.email, token: "12345678", type: "email" }],
   },
   {
     name: "confirmEmailLink",
-    run: (a) => a.confirmEmailLink({ tokenHash: "hash", type: "recovery" }),
+    run: (a) => a.confirmEmailLink({ tokenHash: "hash", type: "email" }),
     method: "verifyOtp",
-    args: [{ token_hash: "hash", type: "recovery" }],
-  },
-  {
-    name: "updatePassword",
-    run: (a) => a.updatePassword({ userId: "user-1", password: ACCOUNT.password }),
-    method: "updateUser",
-    args: [{ password: ACCOUNT.password }],
+    args: [{ token_hash: "hash", type: "email" }],
   },
   { name: "signOut", run: (a) => a.signOut(), method: "signOut", args: [{ scope: "local" }] },
   { name: "signOut others", run: (a) => a.signOut({ scope: "others" }), method: "signOut", args: [{ scope: "others" }] },
@@ -113,31 +90,58 @@ describe("createAuthActions", () => {
   });
 
   it.each([
-    { name: "the same person, also with a refreshed token", session: { user: { id: "user-1" } }, error: null, saved: true },
-    { name: "another person", session: { user: { id: "user-2" } }, error: null, shown: "sessionMissing" },
-    { name: "no session", session: null, error: null, shown: "sessionMissing" },
-    { name: "no answer", session: null, error: { name: "AuthRetryableFetchError", status: 0 }, shown: "network" },
-  ])("changes a password only for the person of the form: $name", async ({ session, error, saved, shown }) => {
-    const updateUser = vi.fn().mockResolvedValue({ data: {}, error: null });
-    const auth = { getSession: async () => ({ data: { session }, error }), updateUser };
-    const actions = createAuthActions(() => ({ auth }) as unknown as AuthClient, CONFIG);
-    const result = await actions.updatePassword({ userId: "user-1", password: ACCOUNT.password });
-    expect(result).toEqual(saved ? { ok: true, value: null } : { ok: false, error: shown });
-    expect(updateUser).toHaveBeenCalledTimes(saved ? 1 : 0);
+    { code: "otp_disabled", status: 422 },
+    { code: "signup_disabled", status: 422 },
+    { code: "over_email_send_rate_limit", status: 429 },
+    { code: "email_address_not_authorized", status: 400 },
+  ])("sends a code without telling by $code that an address has an account", async ({ code, status }) => {
+    const refused = vi.fn().mockResolvedValue({ data: {}, error: { name: "AuthApiError", status, code } });
+    const actions = actionsWith("signInWithOtp", refused);
+    await expect(actions.sendEmailCode({ email: ACCOUNT.email })).resolves.toEqual({ ok: true, value: null });
+  });
+
+  it("names the limit per network address when sending a code, because it shows nothing about the address", async () => {
+    const error = { name: "AuthApiError", status: 429, code: "over_request_rate_limit" };
+    const actions = actionsWith("signInWithOtp", vi.fn().mockResolvedValue({ data: {}, error }));
+    await expect(actions.sendEmailCode({ email: ACCOUNT.email })).resolves.toEqual({ ok: false, error: "rateLimited" });
   });
 
   it.each([
-    { code: "over_email_send_rate_limit", status: 429, shown: "rateLimited" },
-    { code: "email_address_not_authorized", status: 400, shown: "unexpected" },
-  ])("does not tell by $code that an address has an account", async ({ code, status, shown }) => {
-    const limited = { data: null, error: { name: "AuthApiError", status, code } };
-    const reset = actionsWith("resetPasswordForEmail", vi.fn().mockResolvedValue(limited));
-    await expect(reset.requestPasswordReset({ email: ACCOUNT.email })).resolves.toEqual({ ok: true, value: null });
-    const resend = actionsWith("resend", vi.fn().mockResolvedValue(limited));
-    await expect(resend.resendConfirmation({ email: ACCOUNT.email, next: null })).resolves.toEqual({
+    ["sendEmailCode", "signInWithOtp", (a: AuthActions) => a.sendEmailCode({ email: ACCOUNT.email })],
+    ["verifyEmailCode", "verifyOtp", (a: AuthActions) => a.verifyEmailCode({ email: ACCOUNT.email, code: "12345678" })],
+  ] as const)("%s turns a failed network into network", async (_name, method, run) => {
+    const thrown = vi.fn().mockRejectedValue({ name: "AuthRetryableFetchError", status: 0 });
+    await expect(run(actionsWith(method, thrown))).resolves.toEqual({ ok: false, error: "network" });
+  });
+
+  it.each([
+    { name: "a wrong, used or expired code", error: { status: 403, code: "otp_expired" }, shown: "codeInvalid" },
+    { name: "too many attempts", error: { status: 429 }, shown: "rateLimited" },
+  ])("verifies a code: $name", async ({ error, shown }) => {
+    const refused = vi.fn().mockResolvedValue({ data: {}, error: { name: "AuthApiError", ...error } });
+    const actions = actionsWith("verifyOtp", refused);
+    await expect(actions.verifyEmailCode({ email: ACCOUNT.email, code: "12345678" })).resolves.toEqual({
       ok: false,
       error: shown,
     });
+  });
+
+  it("logs nothing when it sends or verifies a code", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation(() => undefined),
+    );
+    const error = { name: "AuthApiError", status: 403, code: "otp_expired" };
+    await actionsWith("signInWithOtp", vi.fn().mockResolvedValue({ data: {}, error })).sendEmailCode({
+      email: ACCOUNT.email,
+    });
+    await actionsWith("verifyOtp", vi.fn().mockRejectedValue(error)).verifyEmailCode({
+      email: ACCOUNT.email,
+      code: "12345678",
+    });
+    for (const spy of spies) {
+      expect(spy).not.toHaveBeenCalled();
+      spy.mockRestore();
+    }
   });
 
   it.each(CASES)("$name does not throw when there is no client", async ({ run }) => {
@@ -157,28 +161,29 @@ describe("createAuthActions", () => {
   });
 
   it("creates the client only when an action runs", async () => {
-    const signInWithPassword = vi.fn().mockResolvedValue({ error: null });
-    const getClient = vi.fn(() => ({ auth: { signInWithPassword } }) as unknown as AuthClient);
+    const signInWithOtp = vi.fn().mockResolvedValue({ error: null });
+    const getClient = vi.fn(() => ({ auth: { signInWithOtp } }) as unknown as AuthClient);
     const actions = createAuthActions(getClient, CONFIG);
     expect(getClient).not.toHaveBeenCalled();
-    await actions.signInWithPassword(ACCOUNT);
+    await actions.sendEmailCode(ACCOUNT);
     expect(getClient).toHaveBeenCalledOnce();
   });
 
-  it("says whether the new account is signed in already", async () => {
-    const signedUp = (session: object | null): Promise<unknown> =>
-      actionsWith("signUp", async () => ({ data: { session }, error: null })).signUp({ ...ACCOUNT, next: null });
-    await expect(signedUp({})).resolves.toEqual({ ok: true, value: { signedIn: true } });
-    await expect(signedUp(null)).resolves.toEqual({ ok: true, value: { signedIn: false } });
+  it("has no password action", () => {
+    const actions = createAuthActions(() => ({}) as unknown as AuthClient, CONFIG);
+    expect(Object.keys(actions).sort()).toEqual([
+      "confirmEmailLink",
+      "exchangeCode",
+      "sendEmailCode",
+      "signInWithProvider",
+      "signOut",
+      "verifyEmailCode",
+    ]);
   });
 
-  it.each<[string, (actions: AuthActions) => Promise<unknown>]>([
-    ["signInWithOAuth", (a) => a.signInWithProvider({ provider: "github", next: FOREIGN })],
-    ["signUp", (a) => a.signUp({ ...ACCOUNT, next: FOREIGN })],
-    ["resend", (a) => a.resendConfirmation({ email: ACCOUNT.email, next: FOREIGN })],
-  ])("never sends a foreign return address to %s", async (method, run) => {
+  it("never sends a foreign return address to a provider", async () => {
     const call = vi.fn().mockResolvedValue({ data: { session: null }, error: null });
-    await run(actionsWith(method, call));
+    await actionsWith("signInWithOAuth", call).signInWithProvider({ provider: "github", next: FOREIGN });
     const sent = JSON.stringify(call.mock.calls);
     expect(sent).not.toContain("evil.example");
     expect(sent).toContain(encodeURIComponent(LANDING));

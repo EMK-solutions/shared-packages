@@ -39,7 +39,6 @@ export function ConfirmLinkPanel(props: ConfirmLinkPanelProps): React.JSX.Elemen
   const t = useTranslations("auth");
   const { pending, error, submit } = useAuthSubmit({ stayPending: true });
   const noticeId = useId();
-  const text = isPasswordLink(type) ? "password" : "email";
 
   function confirm(): void {
     void submit(async () => {
@@ -51,15 +50,16 @@ export function ConfirmLinkPanel(props: ConfirmLinkPanelProps): React.JSX.Elemen
     });
   }
 
-  if (!config.emailSignIn && isPasswordLink(type)) {
-    return <AuthErrorPanel reason="emailSignInOff" config={config} next={next} />;
+  if (isPasswordLink(type)) {
+    // Nobody has a password any more, so a recovery or invite link from an older email does nothing.
+    return <AuthErrorPanel reason="passwordLinkRetired" config={config} next={next} />;
   }
   if (error && !RETRY_REASONS.has(error)) {
     return <AuthErrorPanel reason={error} linkType={type} config={config} next={next} focusTitle />;
   }
 
   return (
-    <AuthCard title={t(`confirm.${text}Title`)} description={t(`confirm.${text}Body`)}>
+    <AuthCard title={t("confirm.emailTitle")} description={t("confirm.emailBody")}>
       <div className="flex flex-col gap-4">
         {account ? (
           <p id={noticeId} className="break-words text-sm">
@@ -74,7 +74,7 @@ export function ConfirmLinkPanel(props: ConfirmLinkPanelProps): React.JSX.Elemen
           aria-describedby={account ? noticeId : undefined}
           onClick={confirm}
         >
-          {pending ? t("confirm.submitting") : t(`confirm.${text}Submit`)}
+          {pending ? t("confirm.submitting") : t("confirm.emailSubmit")}
         </Button>
       </div>
     </AuthCard>

@@ -2,13 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AUTH_ERROR_KEYS, authErrorKey, authErrorKeyFromCode, parseAuthErrorKey } from "./auth-error";
 
 const CODES = [
-  ["invalid_credentials", "invalidCredentials"],
-  ["email_not_confirmed", "emailNotConfirmed"],
-  ["user_already_exists", "accountExists"],
-  ["email_exists", "accountExists"],
   ["signup_disabled", "signUpClosed"],
-  ["weak_password", "weakPassword"],
-  ["same_password", "samePassword"],
   ["over_email_send_rate_limit", "rateLimited"],
   ["over_request_rate_limit", "rateLimited"],
   ["otp_expired", "linkExpired"],
@@ -32,7 +26,7 @@ describe("error codes", () => {
     expect(authErrorKey({ name: "AuthApiError", status: 400, code })).toBe(key);
   });
 
-  it.each([null, undefined, "", "bad_json", "__proto__", "toString"])("maps %j to unexpected", (code) => {
+  it.each([null, undefined, "", "bad_json", "__proto__", "toString", "invalid_credentials", "weak_password"])("maps %j to unexpected", (code) => {
     expect(authErrorKeyFromCode(code)).toBe("unexpected");
   });
 });
@@ -59,6 +53,10 @@ describe("authErrorKey", () => {
 describe("parseAuthErrorKey", () => {
   it.each(AUTH_ERROR_KEYS)("keeps %s", (key) => {
     expect(parseAuthErrorKey(key)).toBe(key);
+  });
+
+  it("reads codeInvalid from a URL", () => {
+    expect(parseAuthErrorKey(new URLSearchParams("error=codeInvalid").get("error"))).toBe("codeInvalid");
   });
 
   it.each([null, "", "otp_expired", "<b>text</b>", "__proto__", "toString"])("turns %j into unexpected", (value) => {

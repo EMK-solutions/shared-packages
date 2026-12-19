@@ -49,10 +49,11 @@ export function SignInOptions(props: SignInOptionsProps): React.JSX.Element {
               variant="outline"
               className="w-full"
               disabled={disabled}
+              aria-label={t("logIn.email")}
               onClick={() => setOpened(true)}
             >
               <Mail aria-hidden />
-              {t("logIn.email")}
+              {t("logIn.emailButton")}
             </Button>
           ) : null}
         </div>

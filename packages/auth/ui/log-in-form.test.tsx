@@ -1,140 +1,225 @@
 // @vitest-environment jsdom
 
-import { cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LogInForm } from "./log-in-form";
 import { fakeAuthActions, renderAuth, TEST_CONFIG } from "./testing/render-auth";
 import type { AuthResult } from "../actions/auth-result";
+import type { AuthActions } from "../actions/create-auth-actions";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const EMAIL = "person@example.com";
-const PASSWORD = "correct horse";
 const NEXT = "https://app.example/en/jobs?view=list";
+const SENT = `If an account uses ${EMAIL}, we sent it a code. It works once, for 10 minutes.`;
+const WRONG_CODE = "This code is wrong or has expired. Check it, or send a new code.";
 
-async function fillIn(): Promise<ReturnType<typeof userEvent.setup>> {
-  const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Continue with email" }));
-  await user.type(screen.getByLabelText("Email"), EMAIL);
-  await user.type(screen.getByLabelText("Password"), PASSWORD);
-  return user;
+function renderForm(actions: AuthActions, onSignedIn = vi.fn(), props: { codeSentTo?: string } = {}): void {
+  renderAuth(<LogInForm actions={actions} config={TEST_CONFIG} next={NEXT} onSignedIn={onSignedIn} {...props} />);
 }
 
-describe("LogInForm", () => {
-  it("logs in once on a double click, then stays disabled while the page navigates", async () => {
+/** Opens the email part, types the address with spaces around it and sends a code. */
+async function sendCode(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  await user.click(screen.getByRole("button", { name: "Continue with email" }));
+  await user.type(screen.getByLabelText("Email"), ` ${EMAIL} `);
+  await user.click(screen.getByRole("button", { name: "Send code" }));
+}
+
+function codeField(): HTMLInputElement {
+  return screen.getByLabelText<HTMLInputElement>("Code from the email");
+}
+
+describe("LogInForm with a code from an email", () => {
+  it("shows the address step after Continue with email, not a password", async () => {
+    renderForm(fakeAuthActions());
+    await userEvent.click(screen.getByRole("button", { name: "Continue with email" }));
+    const email = screen.getByLabelText("Email");
+    expect([email.getAttribute("type"), email.getAttribute("autocomplete")]).toEqual(["email", "email"]);
+    expect(document.activeElement).toBe(email);
+    expect(screen.getByText("We send a code to your email address. You need no password.")).toBeTruthy();
+    expect(document.querySelector("input[type='password']")).toBeNull();
+  });
+
+  it("sends one code to the trimmed address, then names it and puts the focus on the code", async () => {
+    const actions = fakeAuthActions();
+    renderForm(actions);
+    await sendCode(userEvent.setup());
+
+    expect(actions.sendEmailCode).toHaveBeenCalledExactlyOnceWith({ email: EMAIL });
+    const status = screen.getByText(SENT).closest("[role='status']");
+    expect(status).not.toBeNull();
+    expect(document.activeElement).toBe(codeField());
+    expect(codeField().getAttribute("aria-describedby")).toBe(status?.id);
+  });
+
+  it("names the code field for the phone keyboard and the code from the email", () => {
+    renderForm(fakeAuthActions(), vi.fn(), { codeSentTo: EMAIL });
+    const field = codeField();
+    expect(field.getAttribute("autocomplete")).toBe("one-time-code");
+    expect(field.getAttribute("inputmode")).toBe("numeric");
+    expect(field.getAttribute("maxlength")).toBe("14");
+    expect(field.hasAttribute("pattern")).toBe(false);
+    expect(field.hasAttribute("name")).toBe(false);
+  });
+
+  it("verifies the digits only of a code with spaces", async () => {
+    const actions = fakeAuthActions();
+    renderForm(actions, vi.fn(), { codeSentTo: EMAIL });
+    await userEvent.type(codeField(), "1234 5678");
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(actions.verifyEmailCode).toHaveBeenCalledExactlyOnceWith({ email: EMAIL, code: "12345678" });
+  });
+
+  it("refuses 5 digits without a call", async () => {
+    const actions = fakeAuthActions();
+    renderForm(actions, vi.fn(), { codeSentTo: EMAIL });
+    await userEvent.type(codeField(), "12345");
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(WRONG_CODE);
+    expect(actions.verifyEmailCode).not.toHaveBeenCalled();
+  });
+
+  it("keeps the step and the typed code when the server refuses the code", async () => {
+    const actions = fakeAuthActions();
+    actions.verifyEmailCode.mockResolvedValue({ ok: false, error: "codeInvalid" });
+    const onSignedIn = vi.fn();
+    renderForm(actions, onSignedIn, { codeSentTo: EMAIL });
+    await userEvent.type(codeField(), "87654321");
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(WRONG_CODE);
+    expect(codeField().value).toBe("87654321");
+    expect(onSignedIn).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the address step with the address and no error", async () => {
+    const actions = fakeAuthActions();
+    actions.verifyEmailCode.mockResolvedValue({ ok: false, error: "codeInvalid" });
+    renderForm(actions);
+    const user = userEvent.setup();
+    await sendCode(user);
+    await user.type(codeField(), "87654321");
+    await user.click(screen.getByRole("button", { name: "Log in" }));
+    await screen.findByRole("alert");
+
+    await user.click(screen.getByRole("button", { name: "Use another address" }));
+    expect(screen.getByLabelText<HTMLInputElement>("Email").value).toBe(EMAIL);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Send code" }));
+    expect(codeField().value).toBe("");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("logs in once, then keeps every button disabled while the page changes", async () => {
     const actions = fakeAuthActions();
     let finish: (result: AuthResult) => void = () => undefined;
-    actions.signInWithPassword.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    actions.verifyEmailCode.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     const onSignedIn = vi.fn();
-    renderAuth(<LogInForm actions={actions} config={TEST_CONFIG} next={null} onSignedIn={onSignedIn} />);
-    const user = await fillIn();
-
+    renderForm(actions, onSignedIn, { codeSentTo: EMAIL });
+    const user = userEvent.setup();
+    await user.type(codeField(), "12345678");
     await user.dblClick(screen.getByRole("button", { name: "Log in" }));
+    expect(actions.verifyEmailCode).toHaveBeenCalledOnce();
 
-    expect(actions.signInWithPassword).toHaveBeenCalledExactlyOnceWith({ email: EMAIL, password: PASSWORD });
-    expect(onSignedIn).not.toHaveBeenCalled();
-    finish({ ok: true, value: null });
-    await vi.waitFor(() => expect(onSignedIn).toHaveBeenCalledOnce());
-    expect(screen.getByRole("button", { name: "Logging in…" }).hasAttribute("disabled")).toBe(true);
+    await act(async () => finish({ ok: true, value: null }));
+    expect(onSignedIn).toHaveBeenCalledOnce();
+    expect(screen.getAllByRole("button").filter((button) => !button.hasAttribute("disabled"))).toEqual([]);
   });
 
-  it("shows a failure as a translated alert and keeps the email", async () => {
+  it("disables the provider buttons while a code is sent", async () => {
     const actions = fakeAuthActions();
-    actions.signInWithPassword.mockResolvedValue({ ok: false, error: "invalidCredentials" });
-    const onSignedIn = vi.fn();
-    renderAuth(<LogInForm actions={actions} config={TEST_CONFIG} next={null} onSignedIn={onSignedIn} />);
-    const user = await fillIn();
+    let finish: (result: AuthResult) => void = () => undefined;
+    actions.sendEmailCode.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    renderForm(actions);
+    await sendCode(userEvent.setup());
+    expect(screen.getByRole("button", { name: "Continue with Google" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Sending…" }).hasAttribute("disabled")).toBe(true);
+    await act(async () => finish({ ok: true, value: null }));
+    expect(screen.getByRole("button", { name: "Continue with Google" }).hasAttribute("disabled")).toBe(false);
+  });
 
+  it("shows an error of the send at the address step", async () => {
+    const actions = fakeAuthActions();
+    actions.sendEmailCode.mockResolvedValue({ ok: false, error: "rateLimited" });
+    renderForm(actions);
+    await sendCode(userEvent.setup());
+    expect((await screen.findByRole("alert")).textContent).toBe("Too many attempts. Wait a few minutes and try again.");
+    expect(screen.getByLabelText("Email")).toBeTruthy();
+  });
+
+  it("sends a new code to the same address, but not within a minute of the last one", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const actions = fakeAuthActions();
+    renderForm(actions);
+    const user = userEvent.setup();
+    await sendCode(user);
+    const resend = screen.getByRole("button", { name: "Send a new code" });
+
+    await user.click(resend);
+    expect(await screen.findByText("You can ask for another email one minute after the last one.")).toBeTruthy();
+    expect(actions.sendEmailCode).toHaveBeenCalledOnce();
+
+    vi.setSystemTime(Date.now() + 60_000);
+    await user.click(resend);
+    expect(
+      await screen.findByText(`If an account uses ${EMAIL}, we sent a new code.`),
+    ).toBeTruthy();
+    expect(actions.sendEmailCode).toHaveBeenCalledTimes(2);
+    expect(actions.sendEmailCode).toHaveBeenLastCalledWith({ email: EMAIL });
+  });
+
+  it("clears the error of a wrong code when a new code is sent", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const actions = fakeAuthActions();
+    actions.verifyEmailCode.mockResolvedValue({ ok: false, error: "codeInvalid" });
+    renderForm(actions);
+    const user = userEvent.setup();
+    await sendCode(user);
+    await user.type(codeField(), "87654321");
     await user.click(screen.getByRole("button", { name: "Log in" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(WRONG_CODE);
 
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe("The email or password is not correct.");
-    expect(screen.getByLabelText<HTMLInputElement>("Email").value).toBe(EMAIL);
-    expect(onSignedIn).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Log in" }).hasAttribute("disabled")).toBe(false);
+    vi.setSystemTime(Date.now() + 60_000);
+    await user.click(screen.getByRole("button", { name: "Send a new code" }));
+    await screen.findByText(`If an account uses ${EMAIL}, we sent a new code.`);
+    expect(screen.queryByText(WRONG_CODE)).toBeNull();
   });
 
-  it("does not submit without an email and a password", async () => {
+  it("keeps the error of a wrong code when a new code is refused", async () => {
     const actions = fakeAuthActions();
-    renderAuth(<LogInForm actions={actions} config={TEST_CONFIG} next={null} onSignedIn={vi.fn()} startWithEmail />);
-    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
-    expect(actions.signInWithPassword).not.toHaveBeenCalled();
-  });
-
-  it("names the fields for a password manager, and gives them no form name", () => {
-    const onSignedIn = vi.fn();
-    renderAuth(
-      <LogInForm actions={fakeAuthActions()} config={TEST_CONFIG} next={null} onSignedIn={onSignedIn} startWithEmail />,
-    );
-    const email = screen.getByLabelText("Email");
-    const password = screen.getByLabelText("Password");
-    expect([email.id, email.getAttribute("autocomplete")]).toEqual(["email", "username"]);
-    expect([password.id, password.getAttribute("autocomplete")]).toEqual(["password", "current-password"]);
-    expect([email, password].some((field) => field.hasAttribute("name"))).toBe(false);
-  });
-
-  it("sends the confirmation email again when the address is not confirmed", async () => {
-    const actions = fakeAuthActions();
-    actions.signInWithPassword.mockResolvedValue({ ok: false, error: "emailNotConfirmed" });
-    actions.resendConfirmation.mockResolvedValueOnce({ ok: false, error: "rateLimited" });
-    renderAuth(<LogInForm actions={actions} config={TEST_CONFIG} next={NEXT} onSignedIn={vi.fn()} />);
-    const user = await fillIn();
+    actions.verifyEmailCode.mockResolvedValue({ ok: false, error: "codeInvalid" });
+    renderForm(actions);
+    const user = userEvent.setup();
+    await sendCode(user);
+    await user.type(codeField(), "87654321");
     await user.click(screen.getByRole("button", { name: "Log in" }));
-
-    const name = "Send the link again";
-    await user.click(await screen.findByRole("button", { name }));
-    const region = screen.getByRole("status");
-    expect(region.textContent).toBe("");
-    await screen.findByText("Too many attempts. Wait a few minutes and try again.");
-    await user.click(screen.getByRole("button", { name }));
-
-    await vi.waitFor(() => expect(region.textContent).toBe("Email sent again."));
-    expect(screen.getByRole("status")).toBe(region);
-    expect(document.activeElement).toBe(screen.getByRole("button", { name }));
-    expect(actions.resendConfirmation).toHaveBeenCalledTimes(2);
-    expect(actions.resendConfirmation).toHaveBeenLastCalledWith({ email: EMAIL, next: NEXT });
-  });
-
-  it("remembers the last confirmation email over another try to log in, for the same address", async () => {
-    const actions = fakeAuthActions();
-    actions.signInWithPassword.mockResolvedValue({ ok: false, error: "emailNotConfirmed" });
-    renderAuth(<LogInForm actions={actions} config={TEST_CONFIG} next={NEXT} onSignedIn={vi.fn()} />);
-    const user = await fillIn();
-    const logInAndResend = async (): Promise<void> => {
-      await user.click(screen.getByRole("button", { name: "Log in" }));
-      await user.click(await screen.findByRole("button", { name: "Send the link again" }));
-    };
-    await logInAndResend();
-    await screen.findByText("Email sent again.");
-
-    await logInAndResend();
+    await screen.findByText(WRONG_CODE);
+    // Within a minute of the last code: nothing is sent.
+    await user.click(screen.getByRole("button", { name: "Send a new code" }));
     await screen.findByText("You can ask for another email one minute after the last one.");
-    expect(actions.resendConfirmation).toHaveBeenCalledOnce();
-
-    await user.type(screen.getByLabelText("Email"), ".org");
-    await logInAndResend();
-    await screen.findByText("Email sent again.");
-    expect(actions.resendConfirmation).toHaveBeenLastCalledWith({ email: `${EMAIL}.org`, next: NEXT });
+    expect(screen.getByText(WRONG_CODE)).toBeTruthy();
   });
 
-  it("links to sign-up only when it is open, and keeps the return address", () => {
-    const form = (signUpEnabled: boolean): React.JSX.Element => (
-      <LogInForm
-        actions={fakeAuthActions()}
-        config={{ ...TEST_CONFIG, signUpEnabled }}
-        next={NEXT}
-        onSignedIn={vi.fn()}
-      />
-    );
-    renderAuth(form(false));
-    expect(screen.queryByText("No account yet?")).toBeNull();
-    cleanup();
+  it("starts at the code step for an address", () => {
+    renderForm(fakeAuthActions(), vi.fn(), { codeSentTo: EMAIL });
+    expect(codeField()).toBeTruthy();
+    expect(screen.getByText(SENT)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Continue with email" })).toBeNull();
+  });
+});
 
-    renderAuth(form(true));
-    expect(screen.getByRole("link", { name: "Create an account" }).getAttribute("href")).toBe(
-      `/en/auth/sign-up?next=${encodeURIComponent(NEXT)}`,
+describe("LogInForm", () => {
+  it("has no password field, and no sign-up link even when sign-up is on", () => {
+    const config = { ...TEST_CONFIG, signUpEnabled: true };
+    const { container } = renderAuth(
+      <LogInForm actions={fakeAuthActions()} config={config} next={NEXT} onSignedIn={vi.fn()} startWithEmail />,
     );
+    expect(container.querySelector("input[type='password'], a")).toBeNull();
+    expect(screen.queryByLabelText(/password/i)).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("shows one button per provider and passes the return address on", async () => {
@@ -146,46 +231,55 @@ describe("LogInForm", () => {
     expect(actions.signInWithProvider).toHaveBeenCalledExactlyOnceWith({ provider: "github", next: NEXT });
   });
 
-  it("shows a provider error while the email part is closed", async () => {
-    const actions = fakeAuthActions();
-    actions.signInWithProvider.mockResolvedValue({ ok: false, error: "network" });
-    renderAuth(<LogInForm actions={actions} config={TEST_CONFIG} next={null} onSignedIn={vi.fn()} />);
-    await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("The sign-in service does not answer.");
-    expect(screen.queryByLabelText("Email")).toBeNull();
-  });
-
   it("shows one error at a time, next to what failed", async () => {
     const actions = fakeAuthActions();
     actions.signInWithProvider.mockResolvedValue({ ok: false, error: "network" });
-    actions.signInWithPassword.mockResolvedValue({ ok: false, error: "invalidCredentials" });
-    renderAuth(<LogInForm actions={actions} config={TEST_CONFIG} next={null} onSignedIn={vi.fn()} />);
-    const user = await fillIn();
+    actions.verifyEmailCode.mockResolvedValue({ ok: false, error: "codeInvalid" });
+    renderForm(actions, vi.fn(), { codeSentTo: EMAIL });
+    const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Continue with Google" }));
     expect((await screen.findByRole("alert")).closest("form")).toBeNull();
 
+    await user.type(codeField(), "12345678");
     await user.click(screen.getByRole("button", { name: "Log in" }));
-    const alert = await screen.findByText("The email or password is not correct.");
-    expect(alert.closest("form")).not.toBeNull();
+    expect((await screen.findByText(WRONG_CODE)).closest("form")).not.toBeNull();
     expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 
-  it("has no email part and no password link when email sign-in is off", () => {
+  it("has no email part when email sign-in is off", () => {
     const config = { ...TEST_CONFIG, emailSignIn: false };
     const form = <LogInForm actions={fakeAuthActions()} config={config} next={null} onSignedIn={vi.fn()} startWithEmail />;
     const { container } = renderAuth(form);
-    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
       "Continue with Google",
       "Continue with GitHub",
     ]);
     expect(container.querySelector("input, form, a")).toBeNull();
   });
 
-  it("renders in French", async () => {
+  it("says how to log in under the title, and shows short button texts", () => {
+    renderForm(fakeAuthActions());
+    const card = screen.getByRole("region", { name: "Log in" });
+    expect(within(card).getByText("Choose how to log in.")).toBeTruthy();
+    expect(within(card).getAllByRole("button").map((button) => button.textContent)).toEqual(["Google", "GitHub", "Email"]);
+  });
+
+  it("renders both steps in French", async () => {
     renderAuth(<LogInForm actions={fakeAuthActions()} config={TEST_CONFIG} next={null} onSignedIn={vi.fn()} />, "fr");
     const card = within(screen.getByRole("region", { name: "Connexion" }));
+    expect(card.getByText("Choisissez comment vous connecter.")).toBeTruthy();
+    expect(card.getAllByRole("button").map((button) => button.textContent)).toEqual(["Google", "GitHub", "E-mail"]);
     await userEvent.click(card.getByRole("button", { name: "Continuer avec l'e-mail" }));
-    expect(card.getByRole("button", { name: "Se connecter" })).toBeTruthy();
-    expect(card.getByRole("link", { name: "Mot de passe oublié ?" }).getAttribute("href")).toBe("/en/auth/forgot-password");
+    await userEvent.type(card.getByLabelText("Adresse e-mail"), EMAIL);
+    await userEvent.click(card.getByRole("button", { name: "Envoyer le code" }));
+    expect(card.getByLabelText("Code reçu par e-mail")).toBeTruthy();
+    expect(
+      card.getByText(
+        `Si un compte utilise ${EMAIL}, nous lui avons envoyé un code. Il fonctionne une seule fois, pendant 10 minutes.`,
+      ),
+    ).toBeTruthy();
+    for (const name of ["Se connecter", "Envoyer un nouveau code", "Utiliser une autre adresse"]) {
+      expect(card.getByRole("button", { name })).toBeTruthy();
+    }
   });
 });

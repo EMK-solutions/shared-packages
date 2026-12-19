@@ -1,22 +1,30 @@
 {
   "field": {
-    "email": "Email",
-    "password": "Password",
-    "newPassword": "New password",
-    "passwordHint": "At least {min} characters.",
-    "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "email": "Email"
   },
   "logIn": {
     "title": "Log in",
+    "choose": "Choose how to log in.",
     "submit": "Log in",
     "submitting": "Logging in…",
-    "forgot": "Forgot your password?",
     "or": "or",
     "google": "Continue with Google",
     "github": "Continue with GitHub",
     "email": "Continue with email",
-    "noAccount": "No account yet?"
+    "googleButton": "Google",
+    "githubButton": "GitHub",
+    "emailButton": "Email"
+  },
+  "code": {
+    "body": "We send a code to your email address. You need no password.",
+    "send": "Send code",
+    "sending": "Sending…",
+    "sent": "If an account uses {email}, we sent it a code. It works once, for {minutes} minutes.",
+    "field": "Code from the email",
+    "resend": "Send a new code",
+    "resent": "If an account uses {email}, we sent a new code.",
+    "otherAddress": "Use another address",
+    "hint": "No email after a few minutes? Look in the spam folder, or send a new code."
   },
   "signedIn": {
     "title": "You are already logged in",
@@ -24,66 +32,33 @@
     "continue": "Continue",
     "other": "Use another account"
   },
-  "signUp": {
-    "title": "Create an account",
-    "submit": "Create account",
-    "submitting": "Creating the account…",
-    "haveAccount": "Already have an account?"
-  },
-  "forgot": {
-    "title": "Reset your password",
-    "body": "Enter your email address. We send you a link to choose a new password.",
-    "submit": "Send the link",
-    "submitting": "Sending…",
-    "back": "Back to log in"
-  },
   "sent": {
-    "title": "Check your email",
-    "confirmation": "We sent a link to {email}. Open it to confirm your address.",
-    "recovery": "If an account uses {email}, we sent a link to choose a new password.",
-    "hint": "No email after a few minutes? Look in the spam folder, or send it again.",
-    "resend": "Send the link again",
-    "resendTooEarly": "You can ask for another email one minute after the last one.",
-    "resent": "Email sent again.",
-    "resentRecovery": "If an account uses {email}, we sent the link again."
-  },
-  "newPassword": {
-    "title": "Choose a new password",
-    "submit": "Save password",
-    "submitting": "Saving…"
+    "resendTooEarly": "You can ask for another email one minute after the last one."
   },
   "confirm": {
     "emailTitle": "Confirm your email address",
     "emailBody": "Press the button to finish.",
     "emailSubmit": "Confirm",
-    "passwordTitle": "Set your password",
-    "passwordBody": "Press the button, then choose a new password.",
-    "passwordSubmit": "Continue",
     "submitting": "Checking the link…",
     "endsSession": "You are logged in as {account}. If you continue, that session ends on this device."
   },
   "errorPage": {
     "title": "This did not work",
-    "newLink": "Ask for a new password link",
-    "linkHelp": "You can ask for a new link on the log-in page.",
+    "linkHelp": "Log in again on the log-in page.",
     "signInNotFinished": "This browser could not finish the sign-in. Log in again. If you opened a link from an email, open it in the browser where you asked for it.",
     "retry": "Try again",
     "back": "Back",
     "logIn": "Go to log in"
   },
   "errors": {
-    "invalidCredentials": "The email or password is not correct.",
-    "emailNotConfirmed": "Confirm your email address first.",
-    "accountExists": "An account with this email already exists. Log in instead.",
     "signUpClosed": "New accounts are not open yet.",
-    "weakPassword": "This password is too weak. Choose a longer or less common one.",
-    "samePassword": "Choose a password that is different from the current one.",
     "rateLimited": "Too many attempts. Wait a few minutes and try again.",
     "linkExpired": "This link has expired or was already used.",
     "linkOtherBrowser": "Open the link in the browser where you asked for it, or ask for a new one.",
+    "codeInvalid": "This code is wrong or has expired. Check it, or send a new code.",
     "signInCancelled": "The sign-in was cancelled.",
-    "sessionMissing": "Your session has ended. Log in again, or ask for a new link.",
-    "emailSignInOff": "Signing in with a password is turned off. Log in another way.",
+    "sessionMissing": "Your session has ended. Log in again.",
+    "passwordLinkRetired": "We no longer use passwords, so this link does nothing. Log in another way.",
     "identityInUse": "This Google or GitHub account already belongs to another account here. Accounts cannot be merged. Log in to the other account, delete it there, then connect again.",
     "linkingOff": "Connecting another account is turned off at the moment.",
     "lastSignInMethod": "This is your only way to log in, so it stays.",

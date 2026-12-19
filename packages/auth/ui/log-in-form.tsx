@@ -2,18 +2,15 @@
 
 import { useState } from "react";
 import { useTranslations } from "use-intl";
-import { withNext } from "../core/auth-urls";
+import { normalizeEmailCode } from "../core/email-code";
 import { AuthCard } from "./auth-card";
-import { AuthField } from "./auth-field";
-import { AuthForm } from "./auth-form";
-import { AuthLink } from "./auth-link";
-import { PasswordField } from "./password-field";
-import { ResendEmail } from "./resend-email";
+import { EmailCodeEntry } from "./email-code-entry";
+import { EmailCodeRequest } from "./email-code-request";
 import { SignInOptions } from "./sign-in-options";
+import { useEmailCode } from "./use-email-code";
 import { useSignInAttempt } from "./use-sign-in-attempt";
 import type { AuthActions } from "../actions/create-auth-actions";
 import type { AuthSiteConfig } from "../core/auth-site-config";
-import type { ReadField } from "./auth-form";
 
 export interface LogInFormProps {
   actions: AuthActions;
@@ -22,24 +19,40 @@ export interface LogInFormProps {
   next: string | null;
   /** The host opens the return address. The form stays disabled. */
   onSignedIn: () => void;
-  /** Shows the email fields without a click on the email button. */
+  /** Shows the email part without a click on the email button. */
   startWithEmail?: boolean;
+  /** Starts at the code step for this address. For the gallery and tests. */
+  codeSentTo?: string;
 }
 
+/** Google, GitHub, then a code from an email. Nobody logs in with a password, and a code never creates an account. */
 export function LogInForm(props: LogInFormProps): React.JSX.Element {
-  const { actions, config, next, onSignedIn, startWithEmail } = props;
+  const { actions, config, next, onSignedIn, startWithEmail, codeSentTo } = props;
   const t = useTranslations("auth");
   const { pending, providerError, emailError, continueWith, submitEmail } = useSignInAttempt(actions, next);
-  const [triedEmail, setTriedEmail] = useState("");
-  // Kept here, because another try to log in removes the resend button and shows it again.
-  const [resent, setResent] = useState<{ email: string; at: number } | null>(null);
+  const code = useEmailCode(actions, codeSentTo);
+  const [address, setAddress] = useState(codeSentTo ?? "");
+  // An error of a code belongs to that code step. Another address or a new send starts without it.
+  const [showsCodeError, setShowsCodeError] = useState(false);
 
-  function logIn(read: ReadField): void {
-    const email = read("email");
-    const password = read("password");
+  function sendCode(email: string): void {
+    setAddress(email);
+    setShowsCodeError(false);
+    code.send(email);
+  }
+
+  function verifyCode(typed: string): void {
+    const email = code.sentTo;
+    if (email === null) {
+      return;
+    }
+    setShowsCodeError(true);
     submitEmail(async () => {
-      setTriedEmail(email);
-      const result = await actions.signInWithPassword({ email, password });
+      const normalized = normalizeEmailCode(typed);
+      if (normalized === null) {
+        return { ok: false, error: "codeInvalid" };
+      }
+      const result = await actions.verifyEmailCode({ email, code: normalized });
       if (result.ok) {
         onSignedIn();
       }
@@ -47,47 +60,45 @@ export function LogInForm(props: LogInFormProps): React.JSX.Element {
     });
   }
 
-  const signUpLink = (
-    <>
-      {t("logIn.noAccount")} <AuthLink href={withNext(config.paths.signUp, next)}>{t("signUp.title")}</AuthLink>
-    </>
-  );
+  /** A new code makes the error of the last one stale. */
+  function codeSent(at: number): void {
+    setShowsCodeError(false);
+    code.markSent(at);
+  }
+
+  function restart(): void {
+    setShowsCodeError(false);
+    code.restart();
+  }
 
   return (
-    <AuthCard title={t("logIn.title")} footer={config.signUpEnabled ? signUpLink : null}>
+    <AuthCard title={t("logIn.title")} description={t("logIn.choose")}>
       <SignInOptions
         config={config}
-        disabled={pending}
+        disabled={pending || code.sending}
         error={providerError}
         onProvider={continueWith}
-        startWithEmail={startWithEmail}
+        startWithEmail={startWithEmail || codeSentTo !== undefined}
       >
-        <AuthForm
-          submitLabel={t("logIn.submit")}
-          pendingLabel={t("logIn.submitting")}
-          pending={pending}
-          error={emailError}
-          errorAction={
-            emailError === "emailNotConfirmed" ? (
-              <ResendEmail
-                sentAt={resent?.email === triedEmail ? resent.at : null}
-                onResend={() => actions.resendConfirmation({ email: triedEmail, next })}
-                onSent={(at) => setResent({ email: triedEmail, at })}
-                sentText={t("sent.resent")}
-              />
-            ) : null
-          }
-          onSubmit={logIn}
-        >
-          <AuthField id="email" label={t("field.email")} type="email" autoComplete="username" required />
-          <PasswordField
-            id="password"
-            label={t("field.password")}
-            autoComplete="current-password"
-            required
-            link={<AuthLink href={config.paths.forgotPassword}>{t("logIn.forgot")}</AuthLink>}
+        {code.sentTo === null ? (
+          <EmailCodeRequest
+            pending={code.sending || pending}
+            error={code.sendError}
+            defaultEmail={address}
+            onSend={sendCode}
           />
-        </AuthForm>
+        ) : (
+          <EmailCodeEntry
+            email={code.sentTo}
+            sentAt={code.sentAt}
+            pending={pending}
+            error={showsCodeError ? emailError : null}
+            onVerify={verifyCode}
+            onResend={code.resend}
+            onSent={codeSent}
+            onRestart={restart}
+          />
+        )}
       </SignInOptions>
     </AuthCard>
   );

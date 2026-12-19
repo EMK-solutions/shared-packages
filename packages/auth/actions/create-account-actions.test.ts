@@ -13,8 +13,6 @@ const CONFIG: AuthSiteConfig = {
   landingUrl: "/en",
   paths: {
     login: "/en/auth/login",
-    signUp: "/en/auth/sign-up",
-    forgotPassword: "/en/auth/forgot-password",
     updatePassword: "/en/auth/update-password",
     confirm: "/en/auth/confirm",
     callback: "/en/auth/callback",
@@ -30,13 +28,18 @@ const DONE = { ok: true, value: null };
 
 interface FakeOptions {
   user?: string | null;
+  /** The address of the account in the session. */
+  email?: string;
+  /** Its address is confirmed. True when left out. */
+  confirmed?: boolean;
   identities?: object[];
   config?: Partial<AuthSiteConfig>;
 }
 
-function setup({ user = USER, identities = [GOOGLE, GITHUB], config }: FakeOptions = {}) {
+function setup({ user = USER, email, confirmed = true, identities = [GOOGLE, GITHUB], config }: FakeOptions = {}) {
+  const session = user ? { user: { id: user, email, email_confirmed_at: confirmed ? "2026-01-01T00:00:00Z" : null } } : null;
   const auth = {
-    getSession: vi.fn<() => Promise<unknown>>(async () => ({ data: { session: user ? { user: { id: user } } : null }, error: null })),
+    getSession: vi.fn<() => Promise<unknown>>(async () => ({ data: { session }, error: null })),
     getUserIdentities: vi.fn<() => Promise<unknown>>(async () => ({ data: { identities }, error: null })),
     linkIdentity: vi.fn<(input: unknown) => Promise<unknown>>(async () => ({ data: {}, error: null })),
     unlinkIdentity: vi.fn<(input: unknown) => Promise<unknown>>(async () => ({ data: {}, error: null })),
@@ -211,12 +214,21 @@ describe("disconnectProvider", () => {
 
   it.each([
     { name: "the only method", options: { identities: [GOOGLE] } },
-    { name: "the last usable one", options: { identities: [GOOGLE, EMAIL], config: { emailSignIn: false } } },
+    { name: "the only one with a code", options: { identities: [GOOGLE], email: "a@example.com" } },
+    { name: "the last usable one", options: { identities: [GOOGLE, EMAIL], email: "a@example.com", config: { emailSignIn: false } } },
+    { name: "the last usable one of an account without an address", options: { identities: [GOOGLE, EMAIL] } },
+    { name: "the last usable one of an unconfirmed address", options: { identities: [GOOGLE, EMAIL], email: "a@example.com", confirmed: false } },
   ])("refuses $name without a request to change it", async ({ options }) => {
     const { auth, actions } = setup(options);
     await expect(disconnect(actions)).resolves.toEqual({ ok: false, error: "lastSignInMethod" });
     expect(auth.unlinkIdentity).not.toHaveBeenCalled();
     expect(auth.refreshSession).not.toHaveBeenCalled();
+  });
+
+  it("disconnects a provider next to an old email identity when codes go to the address of the account", async () => {
+    const { auth, actions } = setup({ identities: [GOOGLE, EMAIL], email: "a@example.com" });
+    await expect(disconnect(actions)).resolves.toEqual(DONE);
+    expect(auth.unlinkIdentity).toHaveBeenCalledExactlyOnceWith(GOOGLE);
   });
 
   it("succeeds when another tab has disconnected it already", async () => {
