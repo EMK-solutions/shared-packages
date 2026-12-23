@@ -1,0 +1,92 @@
+# AGENTS.md
+
+The rules of this repository, for every developer and every AI agent. Each package adds its own in `packages/<name>/AGENTS.md`. Read that file before you change the package.
+
+## What this is
+
+A pnpm workspace with React packages that several apps install from GitHub releases:
+
+| Package | Holds | Needs |
+|---|---|---|
+| `packages/ui-kit` (`@emk/ui-kit`) | `Button`, `Input`, `cn`, the theme | nothing from here |
+| `packages/auth` (`@emk/auth`) | Sign-in with Supabase: the logic and the forms | `@emk/ui-kit`, only for the forms. An optional peer |
+
+`ui-kit` never imports `auth`. Each package has its own version, changelog and release.
+
+## This repository is public
+
+- No secret, no key, no real address of a person or a test site, and no path of your computer. This is true for code, tests, commit messages and pull requests. Test addresses end in `example.com` or `.example`.
+- Do not name a private project or repository, and do not link to one.
+- What is pushed once stays public. Read your diff before you push.
+
+## Commands
+
+Node 24 and pnpm. The version of pnpm is in `package.json`.
+
+```bash
+pnpm install
+pnpm check           # Lint, types and tests. Run it before every commit
+pnpm test:packages   # Packs both packages and tries them in empty apps. See "Packed packages"
+pnpm sync:exports    # Writes the exports maps. Run it after you add, move or delete a file
+```
+
+GitHub runs `pnpm check` and `pnpm test:packages` for every pull request. `main` takes only pull requests that pass, as squash merges.
+
+## Code style
+
+- TypeScript is strict. Never use `any`. Every function has typed parameters and an explicit return type.
+- At most 200 code lines in a `.ts` file and 300 in a `.tsx` file. Tests have no limit.
+- A name that is unused on purpose starts with `_`.
+- Each test is next to its source: `foo.ts`, `foo.test.ts`.
+- Do not disable a lint rule. The import rules of a package keep its parts separate.
+
+## Packed packages
+
+Inside this repository, the packages use the TypeScript source. Apps get built files: `prepack` runs tsdown, which writes JavaScript and types into `dist/`, and `publishConfig.exports` replaces `exports`.
+
+- **Pack only with `pnpm pack`.** `npm pack` keeps the `exports` that point at the source, and the `workspace:` ranges.
+- `private: true` stays in both packages. It only stops an accidental publish to npm.
+- `scripts/exports-map.mjs` writes both exports maps from the files. Do not edit them by hand.
+
+`pnpm test:packages` checks what an app gets. It installs the package files in three empty apps in the system temp folder and checks:
+
+- The package files are complete: JavaScript and types for every module, `"use client"` kept, no tests and no source files.
+- The sign-in logic loads in plain Node without `@emk/ui-kit`.
+- A Vite app and a Next.js app build with the log-in card, and every class of the card has a rule in the CSS.
+
+It takes about a minute and needs the network. The empty apps have no lockfile, so a new release of Next.js or Vite can break it without a change here. The folder is deleted at the end. It stays after a failure or with `--keep`, and the command prints its path. `--out <folder>` copies the tested package files there.
+
+## Versions
+
+- Below 1.0, a breaking change raises the middle number, everything else the last one.
+- A renamed or removed theme token, entry point, text key or config field is a breaking change.
+- `auth` asks for the version of `ui-kit` in this repository: `workspace:^` becomes `^0.1.0`, which excludes 0.2.0. So a breaking release of `ui-kit` needs a release of `auth` after it.
+
+## Release a version
+
+1. In the pull request of the change, raise the version in the `package.json` of the package, and add a section `## <version>` at the top of its `CHANGELOG.md`.
+2. Merge it.
+3. Tag the merge commit on `main` and push the tag. With both packages, release `ui-kit` first and check it before you tag `auth`.
+
+   ```bash
+   git switch main && git pull
+   git tag ui-kit-v0.1.0        # or auth-v0.1.0
+   git push origin ui-kit-v0.1.0
+   ```
+
+4. Check the release: `gh release view <tag> --json isImmutable,assets` shows `true` and one file.
+
+A failed run made no release: fix the cause on `main`, delete the tag, and tag again. A published release is never repaired or replaced: apps store its checksum. Make a new version.
+
+`scripts/release/release-rules.mjs` holds the checks of a tag. The release job may write to the repository, so it runs no code from it.
+
+## GitHub Actions
+
+Every action is pinned by its full commit hash, with the version in a comment. To update one, look up the commit of the new version and change both in all workflows:
+
+```bash
+gh api repos/actions/checkout/commits/v7.0.1 --jq .sha
+```
+
+- Never use `pull_request_target`.
+- Pass a value such as a tag name to a script through `env`, never as `${{ }}` inside the script.
