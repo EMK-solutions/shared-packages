@@ -2,7 +2,8 @@
 // Packs @emk/ui-kit and @emk/auth, installs the package files in empty apps, builds the apps, and
 // checks the result. Needs the network. Starts no server.
 // --keep leaves the folder with the built apps. A failure leaves it too.
-// --out <folder> copies the package files there after a success, so a release holds the files that were tested.
+// --out <folder> copies the package files there after a success.
+// --from <folder> tests the package files there, with the names of a release, and packs nothing.
 // See AGENTS.md, "Packed packages".
 import { spawnSync } from "node:child_process";
 import { constants, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -21,7 +22,9 @@ const FOLDER_PREFIX = "emk-packed-packages-";
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "../..");
 const fixtures = path.join(scriptDir, "fixtures");
-const { keep, out } = parseArgs({ options: { keep: { type: "boolean" }, out: { type: "string" } } }).values;
+const { keep, out, from } = parseArgs({
+  options: { keep: { type: "boolean" }, out: { type: "string" }, from: { type: "string" } },
+}).values;
 
 // Outside the repository, or the apps would find the packages of the repository.
 const folder = mkdtempSync(path.join(tmpdir(), FOLDER_PREFIX));
@@ -60,10 +63,17 @@ function timed(name, part) {
   console.log(`${name.padEnd(28)} ${((performance.now() - start) / 1000).toFixed(1)} s`);
 }
 
+/** The name of the package file of a release, such as `emk-auth-0.1.0.tgz`. */
+function releaseFile(name) {
+  const { version } = JSON.parse(readFileSync(path.join(repoRoot, "packages", name, "package.json"), "utf8"));
+  return `emk-${name}-${version}.tgz`;
+}
+
 function pack() {
   mkdirSync(inFolder("tarballs"));
   for (const name of PACKAGES) {
-    pnpm(["pack", "--out", inFolder("tarballs", `${name}.tgz`)], path.join(repoRoot, "packages", name));
+    if (from !== undefined) copyFileSync(path.resolve(from, releaseFile(name)), inFolder("tarballs", `${name}.tgz`));
+    else pnpm(["pack", "--out", inFolder("tarballs", `${name}.tgz`)], path.join(repoRoot, "packages", name));
   }
 }
 
@@ -119,10 +129,7 @@ function runAll() {
 
 /** The package files of this run and their places in the --out folder, with the version in the name. */
 function outFiles() {
-  return PACKAGES.map((name) => {
-    const { version } = JSON.parse(readFileSync(path.join(repoRoot, "packages", name, "package.json"), "utf8"));
-    return { from: inFolder("tarballs", `${name}.tgz`), to: path.resolve(out, `emk-${name}-${version}.tgz`) };
-  });
+  return PACKAGES.map((name) => ({ source: inFolder("tarballs", `${name}.tgz`), to: path.resolve(out, releaseFile(name)) }));
 }
 
 /** Runs before the work, which takes a minute. The copy itself does not replace a file either. */
@@ -136,8 +143,8 @@ function refuseExistingOutFiles() {
 
 function copyToOut() {
   mkdirSync(path.resolve(out), { recursive: true });
-  for (const { from, to } of outFiles()) {
-    copyFileSync(from, to, constants.COPYFILE_EXCL);
+  for (const { source, to } of outFiles()) {
+    copyFileSync(source, to, constants.COPYFILE_EXCL);
     console.log(to);
   }
 }

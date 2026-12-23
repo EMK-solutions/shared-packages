@@ -54,7 +54,7 @@ Inside this repository, the packages use the TypeScript source. Apps get built f
 - The sign-in logic loads in plain Node without `@emk/ui-kit`.
 - A Vite app and a Next.js app build with the log-in card, and every class of the card has a rule in the CSS.
 
-It takes about a minute and needs the network. The empty apps have no lockfile, so a new release of Next.js or Vite can break it without a change here. The folder is deleted at the end. It stays after a failure or with `--keep`, and the command prints its path. `--out <folder>` copies the tested package files there.
+It takes about a minute and needs the network. The empty apps have no lockfile, so a new release of Next.js or Vite can break it without a change here. The folder is deleted at the end. It stays after a failure or with `--keep`, and the command prints its path. `--out <folder>` copies the tested package files there. `--from <folder>` tests package files that are already packed.
 
 ## Try a change in an app
 
@@ -95,7 +95,7 @@ Do not use `pnpm link`. The app would then have two copies of `react` and `use-i
 
 A failed run made no release: fix the cause on `main`, delete the tag, and tag again. A published release is never repaired or replaced: apps store its checksum. Make a new version.
 
-`scripts/release/release-rules.mjs` holds the checks of a tag. The release job may write to the repository, so it runs no code from it.
+`scripts/release/release-rules.mjs` holds the checks of a tag. A release has three jobs. `pack` makes the package file, with the packages of the lockfile only. `test` tries it in the empty apps, which have no lockfile, so nothing from that job reaches the release. `release` may write to the repository, so it runs no code from it.
 
 ## GitHub Actions
 

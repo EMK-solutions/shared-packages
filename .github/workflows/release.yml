@@ -15,8 +15,8 @@ env:
   TAG: ${{ github.ref_name }}
 
 jobs:
-  # Runs the code of the repository, so it may only read.
-  build:
+  # Makes the file of the release. It runs only code of the repository and of the lockfile, and may only read.
+  pack:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -34,19 +34,52 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: node scripts/release/check-release.mjs "$TAG" --notes release/upload/notes.md
-      - run: pnpm test:packages --out release
+      - run: |
+          mkdir -p release/packages
+          for name in ui-kit auth; do
+            (cd "packages/$name" && pnpm pack --pack-destination "$GITHUB_WORKSPACE/release/packages")
+          done
       # auth-v0.1.0 is the tag of emk-auth-0.1.0.tgz.
-      - run: cp "release/emk-${TAG/-v/-}.tgz" release/upload/
+      - run: cp "release/packages/emk-${TAG/-v/-}.tgz" release/upload/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
           path: release/upload/
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: release/packages/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Tests the packed files in empty apps. Those have no lockfile, so new code from npm runs here. Nothing from this job
+  # goes into the release.
+  test:
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: release/packages
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:packages --from release/packages
 
   # May write, so it runs no code of the repository: no checkout and no install.
   release:
-    needs: build
+    needs: [pack, test]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
