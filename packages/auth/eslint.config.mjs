@@ -1,8 +1,8 @@
 import config from "@emk/config-eslint/react.mjs";
 
 const workspaceImports = {
-  regex: "^@emk/(?!workflow-ui/(ui/|lib/|tailwind-preset$))",
-  message: "auth uses only the ui/, lib/ and tailwind-preset modules of workflow-ui. Import this package's own files by relative path.",
+  regex: "^@emk/(?!workflow-ui/(ui/|lib/))",
+  message: "auth uses only the ui/ and lib/ modules of workflow-ui. Import this package's own files by relative path.",
 };
 const hostFrameworks = {
   regex: "^(@/|@repo/|(next|next-intl|react-router|react-router-dom|@tanstack/react-router|@tanstack/router-core)(/|$))",

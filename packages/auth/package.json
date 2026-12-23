@@ -17,7 +17,7 @@
     "./messages/*.test": null,
     "./server/*": "./server/*.ts",
     "./server/*.test": null,
-    "./tailwind-content": "./tailwind-content.ts",
+    "./styles.css": "./styles.css",
     "./ui/auth-card": "./ui/auth-card.tsx",
     "./ui/auth-error-panel": "./ui/auth-error-panel.tsx",
     "./ui/auth-field": "./ui/auth-field.tsx",

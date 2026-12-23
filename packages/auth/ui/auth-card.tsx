@@ -27,7 +27,7 @@ export function AuthCard({ title, description, footer, focusTitle = false, child
   return (
     <section
       aria-labelledby={titleId}
-      className="flex w-full flex-col gap-5 rounded-lg border border-border bg-card p-6 text-card-foreground shadow-sm"
+      className="flex w-full flex-col gap-5 rounded-lg border border-border bg-card p-6 text-card-foreground shadow-xs"
     >
       <header className="flex flex-col gap-1.5">
         <h1
@@ -35,12 +35,12 @@ export function AuthCard({ title, description, footer, focusTitle = false, child
           id={titleId}
           tabIndex={focusTitle ? -1 : undefined}
           aria-describedby={focusTitle && description ? descriptionId : undefined}
-          className="text-xl font-semibold tracking-tight focus:outline-none"
+          className="text-xl font-semibold tracking-tight focus:outline-hidden"
         >
           {title}
         </h1>
         {description ? (
-          <p id={descriptionId} className="break-words text-sm text-muted-foreground">
+          <p id={descriptionId} className="wrap-break-word text-sm text-muted-foreground">
             {description}
           </p>
         ) : null}

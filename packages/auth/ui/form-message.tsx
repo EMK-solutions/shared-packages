@@ -32,7 +32,7 @@ export function FormMessage({ tone, silent = false, children }: FormMessageProps
       )}
     >
       <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <span className="min-w-0 break-words">{children}</span>
+      <span className="min-w-0 wrap-break-word">{children}</span>
     </p>
   );
 }

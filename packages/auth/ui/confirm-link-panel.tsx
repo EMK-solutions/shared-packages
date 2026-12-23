@@ -62,7 +62,7 @@ export function ConfirmLinkPanel(props: ConfirmLinkPanelProps): React.JSX.Elemen
     <AuthCard title={t("confirm.emailTitle")} description={t("confirm.emailBody")}>
       <div className="flex flex-col gap-4">
         {account ? (
-          <p id={noticeId} className="break-words text-sm">
+          <p id={noticeId} className="wrap-break-word text-sm">
             {t("confirm.endsSession", { account })}
           </p>
         ) : null}
