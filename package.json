@@ -12,6 +12,7 @@
     "lint": "eslint scripts \"*.{mjs,ts}\" --max-warnings 0 && pnpm -r run lint && node scripts/sync-exports.mjs --check",
     "typecheck": "pnpm -r run typecheck",
     "test": "vitest run && pnpm -r run test",
+    "test:packages": "node scripts/packed-packages/run.mjs",
     "sync:exports": "node scripts/sync-exports.mjs"
   },
   "devDependencies": {

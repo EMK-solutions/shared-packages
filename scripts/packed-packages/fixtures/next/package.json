@@ -1,0 +1,21 @@
+{
+  "name": "packed-next",
+  "private": true,
+  "dependencies": {
+    "@emk/auth": "file:../tarballs/auth.tgz",
+    "@emk/ui-kit": "file:../tarballs/ui-kit.tgz",
+    "@supabase/supabase-js": "^2.119.2",
+    "next": "^16.5.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "use-intl": "^4.16.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^20",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5"
+  }
+}

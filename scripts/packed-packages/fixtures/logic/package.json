@@ -1,0 +1,11 @@
+{
+  "name": "packed-logic",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@emk/auth": "file:../tarballs/auth.tgz",
+    "@supabase/supabase-js": "^2.119.2",
+    "react": "^19.2.0",
+    "use-intl": "^4.16.2"
+  }
+}
