@@ -4,6 +4,13 @@
   "private": true,
   "type": "module",
   "description": "Base React controls and the theme tokens that several products share. Knows no sign-in, no workflows and no framework.",
+  "license": "MIT",
+  "homepage": "https://github.com/EMK-solutions/shared-packages/tree/main/packages/ui-kit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EMK-solutions/shared-packages.git",
+    "directory": "packages/ui-kit"
+  },
   "sideEffects": [
     "*.css"
   ],
@@ -16,12 +23,12 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --project tsconfig.json --noEmit",
-    "build": "echo ui-kit is source-only",
     "prepack": "tsdown",
     "test": "vitest run"
   },
@@ -35,7 +42,6 @@
     "tailwind-merge": "^3.3.0"
   },
   "devDependencies": {
-    "@emk/config-eslint": "workspace:*",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
     "@types/node": "^20",

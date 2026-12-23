@@ -4,6 +4,13 @@
   "private": true,
   "type": "module",
   "description": "Shared sign-in: forms and texts, sign-in actions, Supabase client factories, return-address checks, email links and cookie options. Knows no Next.js and no router.",
+  "license": "MIT",
+  "homepage": "https://github.com/EMK-solutions/shared-packages/tree/main/packages/auth#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EMK-solutions/shared-packages.git",
+    "directory": "packages/auth"
+  },
   "sideEffects": [
     "*.css"
   ],
@@ -41,12 +48,12 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --project tsconfig.json --noEmit",
-    "build": "echo auth is source-only",
     "prepack": "tsdown",
     "test": "vitest run"
   },
@@ -66,7 +73,6 @@
     "lucide-react": "^0.545.0"
   },
   "devDependencies": {
-    "@emk/config-eslint": "workspace:*",
     "@emk/ui-kit": "workspace:*",
     "@supabase/supabase-js": "^2.119.2",
     "@testing-library/react": "^16.3.3",

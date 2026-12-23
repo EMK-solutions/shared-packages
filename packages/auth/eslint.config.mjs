@@ -1,4 +1,4 @@
-import config from "@emk/config-eslint/react.mjs";
+import config from "../../eslint.base.mjs";
 
 const anyWorkspacePackage = {
   regex: "^@emk/",
