@@ -56,6 +56,23 @@ Inside this repository, the packages use the TypeScript source. Apps get built f
 
 It takes about a minute and needs the network. The empty apps have no lockfile, so a new release of Next.js or Vite can break it without a change here. The folder is deleted at the end. It stays after a failure or with `--keep`, and the command prints its path. `--out <folder>` copies the tested package files there.
 
+## Try a change in an app
+
+An app can use a change before its release. It gets the same files as a release would hold.
+
+1. Here, run `pnpm test:packages --out <folder>`. It writes both package files into the folder. Take a new folder each time: the command replaces no file, and pnpm does not read a changed file with the same name again.
+2. In the app, add the files to `pnpm-workspace.yaml`, run `pnpm install` and restart the dev server:
+
+   ```yaml
+   overrides:
+     "@emk/ui-kit": file:<folder>/emk-ui-kit-0.1.0.tgz
+     "@emk/auth": file:<folder>/emk-auth-0.1.0.tgz
+   ```
+
+3. Take the `overrides` out again and run `pnpm install` before you commit in the app.
+
+Do not use `pnpm link`. The app would then have two copies of `react` and `use-intl`, and the forms fail.
+
 ## Versions
 
 - Below 1.0, a breaking change raises the middle number, everything else the last one.
