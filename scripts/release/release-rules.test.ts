@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+import { changelogSection, parseTag, releaseAddress, releaseErrors } from "./release-rules.mjs";
+
+const CHANGELOG = `# Changelog
+
+## 0.2.0
+
+Second release
+
+- One change
+
+## 0.1.01
+
+Not a version
+
+## 0.1.0
+
+First release
+`;
+
+const UI_KIT_RELEASE = {
+  tag: "ui-kit-v0.1.0",
+  versions: { "ui-kit": "0.1.0", auth: "0.2.0" },
+  changelog: CHANGELOG,
+  tags: ["ui-kit-v0.1.0"],
+  onMain: true,
+};
+const AUTH_RELEASE = { ...UI_KIT_RELEASE, tag: "auth-v0.2.0", tags: ["ui-kit-v0.1.0", "auth-v0.2.0"] };
+
+describe("parseTag", () => {
+  it("reads the package and the version", () => {
+    expect(parseTag("ui-kit-v0.1.0")).toEqual({ name: "ui-kit", version: "0.1.0" });
+    expect(parseTag("auth-v1.20.3")).toEqual({ name: "auth", version: "1.20.3" });
+  });
+
+  it.each(["v0.1.0", "auth-0.1.0", "auth-v0.1", "auth-v0.1.0-x", "workflow-ui-v0.1.0", "auth-v0.1.00", "auth-v0.1.0\n", ""])(
+    "refuses %j",
+    (tag) => {
+      expect(parseTag(tag)).toBeNull();
+    },
+  );
+});
+
+describe("releaseAddress", () => {
+  it("names the tag and the file", () => {
+    expect(releaseAddress({ name: "ui-kit", version: "0.1.0" })).toBe(
+      "https://github.com/EMK-solutions/shared-packages/releases/download/ui-kit-v0.1.0/emk-ui-kit-0.1.0.tgz",
+    );
+  });
+});
+
+describe("changelogSection", () => {
+  it("finds the first, a middle and the last section", () => {
+    expect(changelogSection(CHANGELOG, "0.2.0")).toBe("Second release\n\n- One change");
+    expect(changelogSection(CHANGELOG, "0.1.01")).toBe("Not a version");
+    expect(changelogSection(CHANGELOG, "0.1.0")).toBe("First release");
+  });
+
+  it("does not take a longer version for a shorter one", () => {
+    expect(changelogSection("## 0.1.01\n\nText", "0.1.0")).toBeNull();
+    expect(changelogSection("## 0.1.0\n\nText", "0.1.01")).toBeNull();
+  });
+
+  it("reads Windows line ends", () => {
+    expect(changelogSection(CHANGELOG.replaceAll("\n", "\r\n"), "0.2.0")).toBe("Second release\n\n- One change");
+  });
+
+  it("gives an empty text for a section without one", () => {
+    expect(changelogSection("## 0.2.0\n\n## 0.1.0\n\nText", "0.2.0")).toBe("");
+  });
+});
+
+describe("releaseErrors", () => {
+  it("accepts a correct release of each package", () => {
+    expect(releaseErrors(UI_KIT_RELEASE)).toEqual([]);
+    expect(releaseErrors(AUTH_RELEASE)).toEqual([]);
+  });
+
+  it("reports only the tag when it is unknown", () => {
+    expect(releaseErrors({ ...AUTH_RELEASE, tag: "v0.2.0", onMain: false })).toEqual([
+      "v0.2.0 is no release tag. Use ui-kit-v<x.y.z> or auth-v<x.y.z>.",
+    ]);
+  });
+
+  it("reports a version that differs from package.json", () => {
+    expect(releaseErrors({ ...AUTH_RELEASE, versions: { "ui-kit": "0.1.0", auth: "0.1.0" } })).toEqual([
+      "auth-v0.2.0 does not match version 0.1.0 in packages/auth/package.json.",
+    ]);
+  });
+
+  it("reports a changelog without the section", () => {
+    expect(releaseErrors({ ...AUTH_RELEASE, changelog: "# Changelog\n" })).toEqual([
+      'packages/auth/CHANGELOG.md has no section "## 0.2.0".',
+    ]);
+  });
+
+  it("reports an empty section", () => {
+    expect(releaseErrors({ ...AUTH_RELEASE, changelog: "## 0.2.0\n\n## 0.1.0\n\nText" })).toEqual([
+      'The section "## 0.2.0" of packages/auth/CHANGELOG.md is empty.',
+    ]);
+  });
+
+  it("reports a commit that is not on main", () => {
+    expect(releaseErrors({ ...UI_KIT_RELEASE, onMain: false })).toEqual(["The commit is not on main."]);
+  });
+
+  it("reports auth without the tag of the present ui-kit", () => {
+    expect(releaseErrors({ ...AUTH_RELEASE, tags: ["auth-v0.2.0", "ui-kit-v0.0.9"] })).toEqual([
+      "auth needs the release of ui-kit first: the tag ui-kit-v0.1.0 does not exist.",
+    ]);
+  });
+});
