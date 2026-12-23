@@ -44,7 +44,7 @@ describe("linkReturnAddress", () => {
     ["/en/auth/update-password?x=1", "/landing"],
     ["/en/%61uth/update-password", "/landing"],
     ["/en/auth/login", "/landing"],
-    ["/api/gmail/oauth/start", "/landing"],
+    ["/api/oauth/start", "/landing"],
     ["https://evil.example.com/en/auth/update-password", "/landing"],
     [null, "/landing"],
   ])("turns %j into %s", (next, target) => {

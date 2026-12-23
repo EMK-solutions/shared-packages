@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isAbsoluteUrl, resolveSafeNext } from "./safe-next";
 
-const ALLOWED = ["https://workflows.evgeny-mikheev.ch"];
+const ALLOWED = ["https://app.example.com"];
 
 describe("resolveSafeNext", () => {
   it("keeps same-site paths", () => {
@@ -9,17 +9,17 @@ describe("resolveSafeNext", () => {
   });
 
   it("allows absolute URLs on allowed origins only", () => {
-    expect(resolveSafeNext("https://workflows.evgeny-mikheev.ch/fr/jobs?view=split", ALLOWED)).toBe(
-      "https://workflows.evgeny-mikheev.ch/fr/jobs?view=split",
+    expect(resolveSafeNext("https://app.example.com/fr/jobs?view=split", ALLOWED)).toBe(
+      "https://app.example.com/fr/jobs?view=split",
     );
     expect(resolveSafeNext("https://evil.example/fr/jobs", ALLOWED)).toBeNull();
-    expect(resolveSafeNext("https://workflows.evgeny-mikheev.ch.evil.example/", ALLOWED)).toBeNull();
+    expect(resolveSafeNext("https://app.example.com.evil.example/", ALLOWED)).toBeNull();
   });
 
   it("rejects absolute URLs that carry a user name or password", () => {
-    expect(resolveSafeNext("https://user@workflows.evgeny-mikheev.ch/fr/jobs", ALLOWED)).toBeNull();
-    expect(resolveSafeNext("https://user:pass@workflows.evgeny-mikheev.ch/", ALLOWED)).toBeNull();
-    expect(resolveSafeNext("https://:pass@workflows.evgeny-mikheev.ch/", ALLOWED)).toBeNull();
+    expect(resolveSafeNext("https://user@app.example.com/fr/jobs", ALLOWED)).toBeNull();
+    expect(resolveSafeNext("https://user:pass@app.example.com/", ALLOWED)).toBeNull();
+    expect(resolveSafeNext("https://:pass@app.example.com/", ALLOWED)).toBeNull();
   });
 
   it("rejects protocol-relative and malformed targets", () => {
@@ -40,7 +40,7 @@ describe("resolveSafeNext hidden characters and normalisation", () => {
     ["dot segment", "/.//evil.example"],
     ["parent segment", "/en/..//evil.example"],
     ["javascript", "javascript:alert(1)"],
-    ["blob", "blob:https://workflows.evgeny-mikheev.ch/uuid"],
+    ["blob", "blob:https://app.example.com/uuid"],
     ["unparsable", "http://"],
   ])("rejects %s", (_name, value) => {
     expect(resolveSafeNext(value, ALLOWED)).toBeNull();
@@ -52,8 +52,8 @@ describe("resolveSafeNext hidden characters and normalisation", () => {
   });
 
   it("keeps an allowed origin", () => {
-    expect(resolveSafeNext("https://workflows.evgeny-mikheev.ch/jobs?a=1#x", ALLOWED)).toBe(
-      "https://workflows.evgeny-mikheev.ch/jobs?a=1#x",
+    expect(resolveSafeNext("https://app.example.com/jobs?a=1#x", ALLOWED)).toBe(
+      "https://app.example.com/jobs?a=1#x",
     );
   });
 });
@@ -62,7 +62,7 @@ describe("resolveSafeNext and the pages that are no return address", () => {
   const SITE = ALLOWED[0];
 
   it.each([
-    "/api/gmail/oauth/start",
+    "/api/oauth/start",
     "/api",
     "/API/x",
     "/en/api/x",

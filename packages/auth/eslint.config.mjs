@@ -14,12 +14,11 @@ const workspaceImportsOfForms = {
 };
 const hostFrameworks = {
   regex: "^(@/|@repo/|(next|next-intl|react-router|react-router-dom|@tanstack/react-router|@tanstack/router-core)(/|$))",
-  message: "auth has no framework, router or repository root import, so the website and the SPA can both use it.",
+  message: "auth has no framework, router or repository root import, so any React app can use it.",
 };
-// `messages/` is also a folder of this package, so one level up is allowed for it.
+// Going up may reach only a folder of this package. A path that goes down and up again could hide where it ends.
 const outsidePackage = {
-  regex:
-    "^((\\.\\./)+(lib|app|apps|components|packages|scripts|supabase|tests|types|auth|automation-engine|automation-logs|automation-worker|document-extraction|inbox|jobs-core|jobs-server|jobs-ui|llm-core|llm-providers|media-store|media-viewer|sdk-media-api|server-runtime|shared-contracts|ui-kit|workflow-contract|workflow-core|workflow-fixtures|workflow-server|workflow-ui)|(\\.\\./){2,}messages)/",
+  regex: "^(\\.\\./)+(?!\\.\\./|(actions|browser|core|messages|server|ui)(/|$))|(^|/)[^./][^/]*/(.*/)?\\.\\.(/|$)",
   message: "Do not import outside the package by relative path. Import another package by its name.",
 };
 const supabaseSsr = {

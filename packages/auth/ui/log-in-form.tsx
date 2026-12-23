@@ -21,7 +21,7 @@ export interface LogInFormProps {
   onSignedIn: () => void;
   /** Shows the email part without a click on the email button. */
   startWithEmail?: boolean;
-  /** Starts at the code step for this address. For the gallery and tests. */
+  /** Starts at the code step for this address. For previews and tests. */
   codeSentTo?: string;
 }
 

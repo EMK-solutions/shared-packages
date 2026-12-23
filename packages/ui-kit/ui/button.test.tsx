@@ -40,11 +40,11 @@ describe("Button", () => {
   it("renders the child instead of a button with asChild", () => {
     render(
       <Button asChild>
-        <a href="/jobs">Jobs</a>
+        <a href="/about">About</a>
       </Button>,
     );
-    const link = screen.getByRole("link", { name: "Jobs" });
-    expect(link.getAttribute("href")).toBe("/jobs");
+    const link = screen.getByRole("link", { name: "About" });
+    expect(link.getAttribute("href")).toBe("/about");
     expect(classesOf(link)).toContain("bg-primary");
     expect(screen.queryByRole("button")).toBeNull();
   });

@@ -2,7 +2,7 @@
 
 ## Overview
 
-The base controls and the theme that several products share. Why a package of its own: [WF-075](../../docs/workflows/decisions/WF-075-tailwind-4-and-shared-packages.md).
+The base controls and the theme that several products share. It is a package of its own, so an app can use the controls without sign-in, and all products get the same look.
 
 ```
 ui/         # Button, Input
@@ -18,10 +18,9 @@ The package ESLint config enforces rule 1.
 
 1. No import of another `@emk/*` package, `@supabase/*`, `use-intl`, Next.js, a router, or a file outside the package.
 2. `theme.css` sets variables only. Its only selectors are `:root` and `.dark`. The page background, the pointer cursor, hover on touch and animations belong to the app.
-3. Every token is a contract with other products: a rename or a removal is a breaking version. A color that only one product uses stays there, like the card tones in `packages/workflow-ui/tones.css`.
-4. Code that already uses `@emk/workflow-ui` keeps importing `Button`, `Input` and `cn` from there.
-5. Outside code imports `@emk/ui-kit/<path>`. Run `pnpm sync:exports` after you add, move or delete a file.
-6. The apps here use the TypeScript source. The package file holds only `dist/`, which tsdown builds when you pack. Pack only with `pnpm pack`: `npm pack` keeps the `exports` that point at the source. See [Packed packages](../../docs/engineering/rules/testing.md#packed-packages).
+3. Every token is a contract with other products: a rename or a removal is a breaking version. A color that only one product uses stays there.
+4. Outside code imports `@emk/ui-kit/<path>`. Run `pnpm sync:exports` after you add, move or delete a file.
+5. The packages here use the TypeScript source, apps the built files. The package file holds only `dist/`, which tsdown builds when you pack. Pack only with `pnpm pack`: `npm pack` keeps the `exports` that point at the source. See [Packed packages](../../AGENTS.md#packed-packages).
 
 ## Use in an app
 

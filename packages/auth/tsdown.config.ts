@@ -1,6 +1,6 @@
 import { defineConfig } from "tsdown";
 
-/** Builds `dist/` for the package file. The apps of this repository use the source. */
+/** Builds `dist/` for the package file. The packages of this repository use the source, apps the built files. */
 export default defineConfig({
   entry: ["{actions,browser,core,messages,server,ui}/*.{ts,tsx}", "!**/*.test.*"],
   format: "esm",

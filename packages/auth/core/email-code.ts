@@ -1,7 +1,7 @@
 /** The digits that Supabase sends. The dashboard decides the length; the form accepts every length it allows. */
 export const EMAIL_CODE_DIGITS = { min: 6, max: 10 } as const;
 
-/** How long a code works, in minutes. Must match "Email OTP Expiration" in the dashboard (M5) and `otp_expiry` in `supabase/config.toml`. */
+/** How long a code works, in minutes. Must match "Email OTP Expiration" in the dashboard, and `otp_expiry` in the `supabase/config.toml` of the app. */
 export const EMAIL_CODE_VALID_MINUTES = 10;
 
 const SEPARATORS = /[\s-]/g;
