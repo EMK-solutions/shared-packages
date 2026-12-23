@@ -8,7 +8,7 @@ function sizeLimit(files, max) {
 
 /** The rules of the whole repository. Each package adds its import rules in its own config. */
 const eslintConfig = [
-  { ignores: ["**/dist/**", "**/node_modules/**", "**/release/**"] },
+  { ignores: ["**/dist/**", "**/node_modules/**", "release/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
