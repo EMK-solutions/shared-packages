@@ -17,11 +17,18 @@ export interface AuthSiteConfig {
   /** Origin of this site, without a trailing slash. */
   siteUrl: string;
   allowedReturnOrigins: readonly string[];
+  /**
+   * The providers this site offers, in the order of their buttons. The actions refuse any other one. The real lock is in
+   * the settings of the Supabase project.
+   */
   providers: readonly AuthProvider[];
-  /** Shows the log-in with a code from an email. Off hides it. */
+  /**
+   * The log-in with a code from an email. Off hides it, and the actions refuse to send or check a code. The real lock is
+   * in the settings of the Supabase project.
+   */
   emailSignIn: boolean;
   /**
-   * The sign-up switch, for sign-up by code later (P7.1). No sign-up page exists now, so the log-in card shows no
+   * The sign-up switch, for sign-up by code later. No sign-up page exists now, so the log-in card shows no
    * sign-up link either way.
    */
   signUpEnabled: boolean;

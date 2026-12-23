@@ -5,6 +5,8 @@ export const AUTH_ERROR_KEYS = [
   "linkOtherBrowser",
   /** A wrong, used or expired email code, or an unknown address. Only the code form and `verifyEmailCode` give it. */
   "codeInvalid",
+  /** A way to log in that this site does not offer. Only an action gives it, never Supabase. */
+  "methodNotOffered",
   "signInCancelled",
   "sessionMissing",
   /** A password link from an older email. Nobody uses passwords any more. */

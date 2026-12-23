@@ -1,6 +1,7 @@
 import { callbackUrl } from "../core/auth-urls";
+import { offersProvider } from "../core/offered-methods";
 import { canDisconnect, hasEmailCode } from "../core/sign-in-identities";
-import { noValue, toAuthResult } from "./auth-result";
+import { METHOD_NOT_OFFERED, noValue, toAuthResult } from "./auth-result";
 import { withSessionOf } from "./own-session";
 import { signOutOtherDevices } from "./sign-out";
 import type { UserIdentity } from "@supabase/supabase-js";
@@ -15,7 +16,10 @@ import type { AuthClient } from "./sign-out";
  */
 export interface AccountActions {
   listSignInMethods(input: { userId: string }): Promise<AuthResult<SignInMethod[]>>;
-  /** Sends the browser to the provider. It returns through the callback page to `next`. */
+  /**
+   * Sends the browser to the provider. It returns through the callback page to `next`. A provider that the site does not
+   * offer gives `methodNotOffered`.
+   */
   connectProvider(input: { userId: string; provider: AuthProvider; next: string }): Promise<AuthResult>;
   /**
    * Reads the list again first, and refuses with `lastSignInMethod`. Then refreshes the session, because the
@@ -83,13 +87,17 @@ export function createAccountActions(getClient: () => AuthClient, config: AuthSi
         (response) => ("data" in response ? (response.data?.identities ?? []).map(toSignInMethod) : []),
       ),
 
-    connectProvider: ({ userId, provider, next }) =>
-      toAuthResult(async () => {
+    connectProvider: async ({ userId, provider, next }) => {
+      if (!offersProvider(provider, config)) {
+        return METHOD_NOT_OFFERED;
+      }
+      return toAuthResult(async () => {
         const client = getClient();
         return withSessionOf(client, userId, () =>
           client.auth.linkIdentity({ provider, options: { redirectTo: callbackUrl(next, config) } }),
         );
-      }, noValue),
+      }, noValue);
+    },
 
     disconnectProvider: ({ userId, identityId }) =>
       toAuthResult(async () => {

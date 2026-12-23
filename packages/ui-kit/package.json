@@ -1,0 +1,66 @@
+{
+  "name": "@emk/ui-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Base React controls and the theme tokens that several products share. Knows no sign-in, no workflows and no framework.",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    "./lib/*": "./lib/*.ts",
+    "./lib/*.test": null,
+    "./theme.css": "./theme.css",
+    "./ui/*": "./ui/*.tsx",
+    "./ui/*.test": null,
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "build": "echo ui-kit is source-only",
+    "prepack": "tsdown",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "dependencies": {
+    "@radix-ui/react-slot": "^1.2.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^3.3.0"
+  },
+  "devDependencies": {
+    "@emk/config-eslint": "workspace:*",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.7",
+    "@types/node": "^20",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "eslint": "^9",
+    "jsdom": "^26.1.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tsdown": "^0.23.11",
+    "typescript": "^5",
+    "vitest": "^4.1.0"
+  },
+  "publishConfig": {
+    "exports": {
+      "./lib/*": {
+        "types": "./dist/lib/*.d.ts",
+        "default": "./dist/lib/*.js"
+      },
+      "./theme.css": "./dist/theme.css",
+      "./ui/*": {
+        "types": "./dist/ui/*.d.ts",
+        "default": "./dist/ui/*.js"
+      },
+      "./package.json": "./package.json"
+    }
+  }
+}

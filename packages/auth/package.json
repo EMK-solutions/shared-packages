@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Shared sign-in: forms and texts, sign-in actions, Supabase client factories, return-address checks, email links and cookie options. Knows no Next.js and no router.",
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     "./actions/*": "./actions/*.ts",
     "./actions/*.test": null,
@@ -38,24 +40,35 @@
     "./ui/use-sign-in-attempt": "./ui/use-sign-in-attempt.ts",
     "./package.json": "./package.json"
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "build": "echo auth is source-only",
+    "prepack": "tsdown",
     "test": "vitest run"
   },
   "peerDependencies": {
-    "react": "^19.0.0"
+    "@emk/ui-kit": "workspace:^",
+    "@supabase/supabase-js": "^2.119.2",
+    "react": "^19.0.0",
+    "use-intl": "^4.16.2"
+  },
+  "peerDependenciesMeta": {
+    "@emk/ui-kit": {
+      "optional": true
+    }
   },
   "dependencies": {
-    "@emk/workflow-ui": "workspace:*",
     "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.119.2",
-    "lucide-react": "^0.545.0",
-    "use-intl": "^4.16.2"
+    "lucide-react": "^0.545.0"
   },
   "devDependencies": {
     "@emk/config-eslint": "workspace:*",
+    "@emk/ui-kit": "workspace:*",
+    "@supabase/supabase-js": "^2.119.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
     "@types/node": "^20",
@@ -65,7 +78,107 @@
     "jsdom": "^26.1.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "tsdown": "^0.23.11",
     "typescript": "^5",
+    "use-intl": "^4.16.2",
     "vitest": "^4.1.0"
+  },
+  "publishConfig": {
+    "exports": {
+      "./actions/*": {
+        "types": "./dist/actions/*.d.ts",
+        "default": "./dist/actions/*.js"
+      },
+      "./browser/*": {
+        "types": "./dist/browser/*.d.ts",
+        "default": "./dist/browser/*.js"
+      },
+      "./core/*": {
+        "types": "./dist/core/*.d.ts",
+        "default": "./dist/core/*.js"
+      },
+      "./messages": {
+        "types": "./dist/messages/index.d.ts",
+        "default": "./dist/messages/index.js"
+      },
+      "./messages/*": {
+        "types": "./dist/messages/*.d.ts",
+        "default": "./dist/messages/*.js"
+      },
+      "./server/*": {
+        "types": "./dist/server/*.d.ts",
+        "default": "./dist/server/*.js"
+      },
+      "./styles.css": "./dist/styles.css",
+      "./ui/auth-card": {
+        "types": "./dist/ui/auth-card.d.ts",
+        "default": "./dist/ui/auth-card.js"
+      },
+      "./ui/auth-error-panel": {
+        "types": "./dist/ui/auth-error-panel.d.ts",
+        "default": "./dist/ui/auth-error-panel.js"
+      },
+      "./ui/auth-field": {
+        "types": "./dist/ui/auth-field.d.ts",
+        "default": "./dist/ui/auth-field.js"
+      },
+      "./ui/auth-form": {
+        "types": "./dist/ui/auth-form.d.ts",
+        "default": "./dist/ui/auth-form.js"
+      },
+      "./ui/confirm-link-panel": {
+        "types": "./dist/ui/confirm-link-panel.d.ts",
+        "default": "./dist/ui/confirm-link-panel.js"
+      },
+      "./ui/email-code-entry": {
+        "types": "./dist/ui/email-code-entry.d.ts",
+        "default": "./dist/ui/email-code-entry.js"
+      },
+      "./ui/email-code-request": {
+        "types": "./dist/ui/email-code-request.d.ts",
+        "default": "./dist/ui/email-code-request.js"
+      },
+      "./ui/form-message": {
+        "types": "./dist/ui/form-message.d.ts",
+        "default": "./dist/ui/form-message.js"
+      },
+      "./ui/log-in-form": {
+        "types": "./dist/ui/log-in-form.d.ts",
+        "default": "./dist/ui/log-in-form.js"
+      },
+      "./ui/provider-buttons": {
+        "types": "./dist/ui/provider-buttons.d.ts",
+        "default": "./dist/ui/provider-buttons.js"
+      },
+      "./ui/provider-icons": {
+        "types": "./dist/ui/provider-icons.d.ts",
+        "default": "./dist/ui/provider-icons.js"
+      },
+      "./ui/resend-email": {
+        "types": "./dist/ui/resend-email.d.ts",
+        "default": "./dist/ui/resend-email.js"
+      },
+      "./ui/sign-in-options": {
+        "types": "./dist/ui/sign-in-options.d.ts",
+        "default": "./dist/ui/sign-in-options.js"
+      },
+      "./ui/signed-in-panel": {
+        "types": "./dist/ui/signed-in-panel.d.ts",
+        "default": "./dist/ui/signed-in-panel.js"
+      },
+      "./ui/use-auth-submit": {
+        "types": "./dist/ui/use-auth-submit.d.ts",
+        "default": "./dist/ui/use-auth-submit.js"
+      },
+      "./ui/use-email-code": {
+        "types": "./dist/ui/use-email-code.d.ts",
+        "default": "./dist/ui/use-email-code.js"
+      },
+      "./ui/use-sign-in-attempt": {
+        "types": "./dist/ui/use-sign-in-attempt.d.ts",
+        "default": "./dist/ui/use-sign-in-attempt.js"
+      },
+      "./package.json": "./package.json"
+    }
   }
 }

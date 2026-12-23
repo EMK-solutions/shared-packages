@@ -1,4 +1,2 @@
-/* The classes of the forms and of the two controls they use. The app's stylesheet imports Tailwind and a theme first. */
+/* The classes of the forms. The app's stylesheet imports Tailwind and the theme of @emk/ui-kit first, which brings the classes of the controls. */
 @source "./ui";
-@source "../workflow-ui/ui/button.tsx";
-@source "../workflow-ui/ui/input.tsx";

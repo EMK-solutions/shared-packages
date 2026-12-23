@@ -130,6 +130,25 @@ describe("connectProvider", () => {
   });
 });
 
+describe("on a site that offers only Google", () => {
+  const config = { providers: ["google"] } satisfies Partial<AuthSiteConfig>;
+
+  it("connects no other provider, and reads no session for it", async () => {
+    const { auth, actions } = setup({ config });
+    const result = await actions.connectProvider({ userId: USER, provider: "github", next: NEXT });
+    expect(result).toEqual({ ok: false, error: "methodNotOffered" });
+    expect(auth.getSession).not.toHaveBeenCalled();
+    expect(auth.linkIdentity).not.toHaveBeenCalled();
+  });
+
+  it("still connects Google, lists the methods and signs out other devices", async () => {
+    const { actions } = setup({ config });
+    await expect(actions.connectProvider({ userId: USER, provider: "google", next: NEXT })).resolves.toEqual(DONE);
+    await expect(actions.listSignInMethods({ userId: USER })).resolves.toMatchObject({ ok: true, value: [{}, {}] });
+    await expect(actions.signOutOtherDevices({ userId: USER })).resolves.toEqual(DONE);
+  });
+});
+
 it("signOutOtherDevices ends the other sessions only", async () => {
   const { auth, actions } = setup();
   await expect(actions.signOutOtherDevices({ userId: USER })).resolves.toEqual(DONE);

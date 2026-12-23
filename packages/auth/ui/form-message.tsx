@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { CircleAlert, CircleCheck, Info } from "lucide-react";
-import { cn } from "@emk/workflow-ui/lib/utils";
+import { cn } from "@emk/ui-kit/lib/utils";
 
 export interface FormMessageProps {
   tone: "error" | "success" | "info";

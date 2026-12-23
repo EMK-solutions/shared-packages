@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "use-intl";
-import { Button } from "@emk/workflow-ui/ui/button";
+import { Button } from "@emk/ui-kit/ui/button";
 import { returnAddress } from "../core/auth-urls";
 import { AuthCard } from "./auth-card";
 import { useAuthSubmit } from "./use-auth-submit";

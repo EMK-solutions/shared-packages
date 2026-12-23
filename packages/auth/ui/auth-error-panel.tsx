@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "use-intl";
-import { Button } from "@emk/workflow-ui/ui/button";
+import { Button } from "@emk/ui-kit/ui/button";
 import { logInPath } from "../core/auth-urls";
 import { isPasswordLink } from "../core/email-link";
 import { resolveSafeNext } from "../core/safe-next";

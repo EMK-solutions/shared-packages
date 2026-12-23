@@ -67,12 +67,48 @@ const CASES: ActionCase[] = [
   { name: "signOut others", run: (a) => a.signOut({ scope: "others" }), method: "signOut", args: [{ scope: "others" }] },
 ];
 
+/** Actions of a site with other methods, and the function that would create the client. */
+function siteWith(config: Partial<AuthSiteConfig>, method: string) {
+  const call = vi.fn().mockResolvedValue({ data: { session: null }, error: null });
+  const getSession = async (): Promise<object> => ({ data: { session: { user: { id: "user-1" } } }, error: null });
+  const client = { auth: { getSession, [method]: call }, startLocalSignOut: () => () => undefined } as unknown as AuthClient;
+  const getClient = vi.fn(() => client);
+  return { actions: createAuthActions(getClient, { ...CONFIG, ...config }), getClient, call };
+}
+const NOT_OFFERED = { ok: false, error: "methodNotOffered" };
+
 /** A client with one method and a stored session, so an action that calls another method fails. */
 function actionsWith(method: string, call: () => Promise<unknown>): AuthActions {
   const getSession = async (): Promise<object> => ({ data: { session: { user: { id: "user-1" } } }, error: null });
   const client = { auth: { getSession, [method]: call }, startLocalSignOut: () => () => undefined } as unknown as AuthClient;
   return createAuthActions(() => client, CONFIG);
 }
+
+describe("a method that the site does not offer", () => {
+  it("refuses another provider without a client, and keeps its own", async () => {
+    const { actions, getClient, call } = siteWith({ providers: ["google"] }, "signInWithOAuth");
+    await expect(actions.signInWithProvider({ provider: "github", next: null })).resolves.toEqual(NOT_OFFERED);
+    expect(getClient).not.toHaveBeenCalled();
+    await expect(actions.signInWithProvider({ provider: "google", next: null })).resolves.toMatchObject({ ok: true });
+    expect(call).toHaveBeenCalledOnce();
+  });
+
+  it.each([ACCOUNT.email, "unknown@example.com"])("sends and checks no code for %s when email is off", async (email) => {
+    const { actions, getClient } = siteWith({ emailSignIn: false }, "verifyOtp");
+    await expect(actions.sendEmailCode({ email })).resolves.toEqual(NOT_OFFERED);
+    await expect(actions.verifyEmailCode({ email, code: "12345678" })).resolves.toEqual(NOT_OFFERED);
+    expect(getClient).not.toHaveBeenCalled();
+  });
+
+  it.each(CASES.filter(({ name }) => /^(exchangeCode|confirmEmailLink|signOut)/.test(name)))(
+    "still runs $name when no method is offered",
+    async ({ run, method, args }) => {
+      const { actions, call } = siteWith({ providers: [], emailSignIn: false }, method);
+      await expect(run(actions)).resolves.toMatchObject({ ok: true });
+      expect(call).toHaveBeenCalledExactlyOnceWith(...args);
+    },
+  );
+});
 
 describe("createAuthActions", () => {
   it.each(CASES)("$name makes one exact Supabase call", async ({ run, method, args }) => {

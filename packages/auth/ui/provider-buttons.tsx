@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "use-intl";
-import { Button } from "@emk/workflow-ui/ui/button";
+import { Button } from "@emk/ui-kit/ui/button";
 import { PROVIDER_ICONS } from "./provider-icons";
 import type { AuthProvider } from "../core/auth-site-config";
 

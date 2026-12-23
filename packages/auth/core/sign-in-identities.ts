@@ -1,3 +1,4 @@
+import { offersProvider } from "./offered-methods";
 import type { AuthProvider, AuthSiteConfig } from "./auth-site-config";
 
 /** One way to log in to an account. Supabase calls it an identity. */
@@ -7,10 +8,6 @@ export interface SignInMethod {
   provider: string;
   /** The address of the account at the provider. */
   email: string | null;
-}
-
-function isConfigured(provider: string, config: Pick<AuthSiteConfig, "providers">): boolean {
-  return config.providers.some((configured) => configured === provider);
 }
 
 /**
@@ -36,11 +33,11 @@ export function canDisconnect(
   emailCode: boolean,
 ): boolean {
   const method = methods.find((candidate) => candidate.identityId === identityId);
-  if (!method || !isConfigured(method.provider, config)) {
+  if (!method || !offersProvider(method.provider, config)) {
     return false;
   }
   const others = methods.filter((other) => other.identityId !== identityId);
-  return others.length > 0 && (emailCode || others.some((other) => isConfigured(other.provider, config)));
+  return others.length > 0 && (emailCode || others.some((other) => offersProvider(other.provider, config)));
 }
 
 /** Configured providers without a method, in the order of the config. */

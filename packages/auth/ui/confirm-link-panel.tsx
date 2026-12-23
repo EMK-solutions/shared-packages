@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { useTranslations } from "use-intl";
-import { Button } from "@emk/workflow-ui/ui/button";
+import { Button } from "@emk/ui-kit/ui/button";
 import { afterEmailLink } from "../core/auth-urls";
 import { isPasswordLink } from "../core/email-link";
 import { AuthCard } from "./auth-card";

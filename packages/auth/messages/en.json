@@ -56,6 +56,7 @@
     "linkExpired": "This link has expired or was already used.",
     "linkOtherBrowser": "Open the link in the browser where you asked for it, or ask for a new one.",
     "codeInvalid": "This code is wrong or has expired. Check it, or send a new code.",
+    "methodNotOffered": "This way to log in is not available here.",
     "signInCancelled": "The sign-in was cancelled.",
     "sessionMissing": "Your session has ended. Log in again.",
     "passwordLinkRetired": "We no longer use passwords, so this link does nothing. Log in another way.",

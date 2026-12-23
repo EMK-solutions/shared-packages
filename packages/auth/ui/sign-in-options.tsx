@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Mail } from "lucide-react";
 import { useTranslations } from "use-intl";
-import { Button } from "@emk/workflow-ui/ui/button";
+import { Button } from "@emk/ui-kit/ui/button";
 import { FormMessage } from "./form-message";
 import { ProviderButtons } from "./provider-buttons";
 import type { AuthErrorKey } from "../core/auth-error";

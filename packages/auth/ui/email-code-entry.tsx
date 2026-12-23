@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import { useTranslations } from "use-intl";
-import { Button } from "@emk/workflow-ui/ui/button";
+import { Button } from "@emk/ui-kit/ui/button";
 import { EMAIL_CODE_VALID_MINUTES } from "../core/email-code";
 import { AuthField } from "./auth-field";
 import { AuthForm } from "./auth-form";

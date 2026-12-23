@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { Input } from "@emk/workflow-ui/ui/input";
+import { Input } from "@emk/ui-kit/ui/input";
 
 export interface AuthFieldProps extends Omit<ComponentProps<typeof Input>, "id" | "name"> {
   id: string;

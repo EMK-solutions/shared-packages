@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "use-intl";
-import { Button } from "@emk/workflow-ui/ui/button";
+import { Button } from "@emk/ui-kit/ui/button";
 import { FormMessage } from "./form-message";
 import { useAuthSubmit } from "./use-auth-submit";
 import type { AuthResult } from "../actions/auth-result";

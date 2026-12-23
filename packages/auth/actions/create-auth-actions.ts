@@ -1,12 +1,16 @@
 import { callbackUrl } from "../core/auth-urls";
-import { noValue, toAuthResult } from "./auth-result";
+import { offersProvider } from "../core/offered-methods";
+import { METHOD_NOT_OFFERED, noValue, toAuthResult } from "./auth-result";
 import { signOut } from "./sign-out";
 import type { AuthProvider, AuthSiteConfig } from "../core/auth-site-config";
 import type { EmailLinkType } from "../core/email-link";
 import type { AuthResult } from "./auth-result";
 import type { AuthClient, SignOutScope } from "./sign-out";
 
-/** Everything a person or a script can do to sign in or out. No action throws, and none logs its input. */
+/**
+ * Everything a person or a script can do to sign in or out. No action throws, and none logs its input. A way to log in that
+ * the site does not offer gives `methodNotOffered` without a call to Supabase.
+ */
 export interface AuthActions {
   /** Sends the browser to the provider. */
   signInWithProvider(input: { provider: AuthProvider; next: string | null }): Promise<AuthResult>;
@@ -27,7 +31,7 @@ export interface AuthActions {
 /**
  * Each of these tells something about the address, so sending a code answers them as success. Supabase answers the
  * first two only when it tries to send the email. It answers `otp_disabled` to an unknown address and
- * `signup_disabled` to an unconfirmed one while sign-up is off (P7.5, F13).
+ * `signup_disabled` to an unconfirmed one while sign-up is off.
  */
 const ERRORS_THAT_SHOW_AN_ACCOUNT = new Set([
   "over_email_send_rate_limit",
@@ -44,21 +48,32 @@ function hidingTheAccount<R extends { error: { code?: string } | null }>(respons
 /** `getClient` runs only when an action runs, so a form can render on the server without a browser client. */
 export function createAuthActions(getClient: () => AuthClient, config: AuthSiteConfig): AuthActions {
   return {
-    signInWithProvider: ({ provider, next }) =>
-      toAuthResult(
+    signInWithProvider: async ({ provider, next }) => {
+      if (!offersProvider(provider, config)) {
+        return METHOD_NOT_OFFERED;
+      }
+      return toAuthResult(
         async () => getClient().auth.signInWithOAuth({ provider, options: { redirectTo: callbackUrl(next, config) } }),
         noValue,
-      ),
+      );
+    },
 
     exchangeCode: ({ code }) => toAuthResult(async () => getClient().auth.exchangeCodeForSession(code), noValue),
 
-    sendEmailCode: ({ email }) =>
-      toAuthResult(
+    sendEmailCode: async ({ email }) => {
+      if (!config.emailSignIn) {
+        return METHOD_NOT_OFFERED;
+      }
+      return toAuthResult(
         async () => hidingTheAccount(await getClient().auth.signInWithOtp({ email, options: { shouldCreateUser: false } })),
         noValue,
-      ),
+      );
+    },
 
     verifyEmailCode: async ({ email, code }) => {
+      if (!config.emailSignIn) {
+        return METHOD_NOT_OFFERED;
+      }
       const result = await toAuthResult(
         async () => getClient().auth.verifyOtp({ email, token: code, type: "email" }),
         noValue,
