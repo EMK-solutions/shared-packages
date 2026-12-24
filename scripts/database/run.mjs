@@ -56,6 +56,8 @@ async function startContainer() {
       "--env", `POSTGRES_PASSWORD=${PASSWORD}`,
       "--publish", "127.0.0.1::5432",
       IMAGE,
+      // The packages test at the same time, and some tests open 20 connections. Postgres allows 100 by default.
+      "-c", "max_connections=200",
     ],
     { showErrors: true },
   );

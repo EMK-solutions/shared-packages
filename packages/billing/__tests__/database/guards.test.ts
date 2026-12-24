@@ -163,8 +163,10 @@ describe("the most credits and the highest cost", () => {
     await migrator.query("rollback");
   });
 
-  it("keep the sums of 100,000 rows of the largest amount far from the end of bigint", async () => {
-    const rows = 100_000;
+  it("keep the sums of 10,000 rows of the largest amount far from the end of bigint", async () => {
+    // Enough that a sum is above 2^53, where a number that is not a bigint would lose credits.
+    const rows = 10_000;
+    expect(rows * MOST).toBeGreaterThan(Number.MAX_SAFE_INTEGER);
     const { organizationId } = organization;
     await migrator.query(
       `insert into public.usage_ledger (tenant_id, operation_key, feature, month, credits, prepaid_credits)

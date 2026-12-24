@@ -140,7 +140,7 @@ A call that fails changes nothing.
 
 ## Allowance, prepaid credits and months
 
-- **The month** is the calendar month in UTC, for every organization. An operation belongs to the month in which it was reserved, also when it ends after midnight.
+- **The month** is the calendar month in UTC, for every organization. An operation belongs to the month in which it was reserved, also when it ends after midnight. `record_usage` always counts for the month of the call, also when the key was reserved before.
 - **The allowance** starts anew each month. What is left does not carry over, and what was used above it is no debt.
 - **Prepaid credits** stay until they are used or expire. An operation uses the allowance of its month first, then the prepaid credits that expire first, and those without an end last. With the same end, the older ones go first.
 - **Prepaid credits that expire during an operation** can still pay for it, when they were valid at its reservation.
@@ -208,6 +208,7 @@ export function Credits({ summary, now }: { summary: UsageSummary; now: Date }):
 - **Try `settle_usage` once more after `23503`.** It can fail with this code when the workspace is deleted at the same moment. The reservation stays, and the second call books it without the workspace. When the second call fails with `23503` too, the organization is gone. `settleUsage` does this itself, so a server that uses it must not.
 - **`reserveUsage` is not repeated after `23503`.** The organization, the workspace or the person is gone, and a second call would fail too. Nothing was paid yet, so do not start the request.
 - **`record_usage` for a workspace or a person that is gone** fails with `23503` and books nothing. The caller decides: it can call again with the same key and null for both, and the operation then counts for the organization alone.
+- **The deletion of an account.** Before an app deletes an account, it locks the person and then the organization with `for update`. Without that, a call at the same moment can end in `40P01`. The call or the deletion then changed nothing and can be repeated.
 - **A new month and open reservations.** An operation counts for the month in which it was reserved. While it is open, its reservation also holds credits of the new month.
 - **An expired reservation** holds no credits any more, but its row stays, as a trace of a process that died. It can still be settled or released. Nothing deletes such rows.
 
