@@ -10,6 +10,7 @@ const root = path.resolve(import.meta.dirname, "..");
 const THEME = '@import "../packages/ui-kit/theme.css";';
 const MOTION = '@import "../packages/ui-kit/motion.css";';
 const APP_NAV_STYLES = '@import "../packages/app-nav/styles.css";';
+const BILLING_STYLES = '@import "../packages/billing/styles.css";';
 const AUTH_STYLES = '@import "../packages/auth/styles.css";';
 
 /** Compiles the stylesheet of an app with these imports. Tailwind finds classes only where a package names them. */
@@ -23,7 +24,7 @@ const read = (file: string): string => readFileSync(path.join(root, file), "utf8
 
 /** The components that look right in an app without styles for its elements. */
 function componentFiles(): string[] {
-  return globSync("packages/{ui-kit,app-nav}/{ui,panel}/*.tsx", { cwd: root })
+  return globSync("packages/{ui-kit,app-nav,billing}/{ui,panel}/*.tsx", { cwd: root })
     .map((file) => file.replaceAll("\\", "/"))
     .filter((file) => !file.includes(".test."));
 }
@@ -51,10 +52,10 @@ describe("the stylesheets of the packages", () => {
     expect(missing(css, ["bg-primary", "file:text-sm"])).toEqual([]);
   }, 30_000);
 
-  it("every class of the controls and the panel has a rule", async () => {
+  it("every class of the controls and the panels has a rule", async () => {
     const names = componentFiles().flatMap((file) => classLists(read(file)).flat());
-    expect(names).toEqual(expect.arrayContaining(["bg-popover", "data-[state=open]:animate-in", "pl-7", "data-[peek=true]:z-30"]));
-    expect(classesWithoutRule(names, await compile(THEME, MOTION, APP_NAV_STYLES))).toEqual([]);
+    expect(names).toEqual(expect.arrayContaining(["bg-popover", "data-[state=open]:animate-in", "pl-7", "data-[peek=true]:z-30", "tabular-nums"]));
+    expect(classesWithoutRule(names, await compile(THEME, MOTION, APP_NAV_STYLES, BILLING_STYLES))).toEqual([]);
   }, 30_000);
 
   it.each(componentFiles())("every border in %s names its color", (file) => {
@@ -62,7 +63,7 @@ describe("the stylesheets of the packages", () => {
   });
 
   it("the stylesheets of the packages style no element", () => {
-    for (const file of ["packages/ui-kit/motion.css", "packages/app-nav/styles.css"]) {
+    for (const file of ["packages/ui-kit/motion.css", "packages/app-nav/styles.css", "packages/billing/styles.css"]) {
       const names = postcss.parse(read(file)).nodes.filter((node) => node.type !== "comment").map((node) => node.type === "atrule" && node.name);
       expect(names.filter((name) => name !== "import" && name !== "source"), file).toEqual([]);
     }

@@ -1,0 +1,2 @@
+/* The classes of the panel and the notice. The app's stylesheet imports Tailwind and the theme of @emk/ui-kit first, which brings the colors. */
+@source "./ui";

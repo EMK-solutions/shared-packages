@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+
+import { cleanup, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { UsageSummary } from "../core/usage-summary";
+import { renderUsage, summaryWith } from "./testing/render-usage";
+import { UsagePanel } from "./usage-panel";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
+
+/** What a person reads, from top to bottom. The space in a French number is a narrow one that does not break. */
+function show(values: Partial<UsageSummary>, locale: "en" | "fr" = "en", timeZone?: string): string[] {
+  const { container } = renderUsage(<UsagePanel summary={summaryWith(values)} />, locale, timeZone);
+  return [...container.querySelectorAll("p, dl > div")].map((line) =>
+    [...line.childNodes].map((node) => node.textContent).join(" | ").replaceAll("\u202f", " "),
+  );
+}
+
+function readBar(): { name: string | null; value: number; width: string; color: string } {
+  const bar = screen.getByRole("progressbar");
+  expect(bar.getAttribute("aria-valuemin")).toBe("0");
+  expect(bar.getAttribute("aria-valuemax")).toBe("100");
+  const fill = bar.firstElementChild as HTMLElement;
+  const color = ["bg-primary", "bg-destructive"].filter((name) => fill.classList.contains(name)).join(" ");
+  return { name: bar.getAttribute("aria-label"), value: Number(bar.getAttribute("aria-valuenow")), width: fill.style.width, color };
+}
+
+describe("UsagePanel", () => {
+  it("shows an organization that used nothing", () => {
+    expect(show({})).toEqual(["0 of 3,000 monthly credits used", "Credits left | 3,000", "New monthly credits come on January 1."]);
+    expect(readBar()).toEqual({ name: "Monthly credits used", value: 0, width: "0%", color: "bg-primary" });
+  });
+
+  it("shows it in French", () => {
+    expect(show({}, "fr")).toEqual([
+      "0 crédits mensuels utilisés sur 3 000",
+      "Crédits restants | 3 000",
+      "De nouveaux crédits mensuels arrivent le 1 janvier.",
+    ]);
+    expect(readBar().name).toBe("Crédits mensuels utilisés");
+  });
+
+  it("shows half of the allowance", () => {
+    expect(show({ usedCredits: 1500, creditsLeft: 1500 })[0]).toBe("1,500 of 3,000 monthly credits used");
+    expect(readBar()).toMatchObject({ value: 50, width: "50%", color: "bg-primary" });
+  });
+
+  it("does not show a full bar while a credit is left", () => {
+    show({ usedCredits: 2999, creditsLeft: 1 });
+    expect(readBar()).toMatchObject({ value: 99, color: "bg-primary" });
+  });
+
+  it("shows an allowance that is exactly used up", () => {
+    expect(show({ usedCredits: 3000, creditsLeft: 0 })).toEqual([
+      "3,000 of 3,000 monthly credits used",
+      "Credits left | 0",
+      "New monthly credits come on January 1.",
+      "The credits are used up. New ones come on January 1.",
+    ]);
+    expect(readBar()).toMatchObject({ value: 100, width: "100%", color: "bg-destructive" });
+  });
+
+  it("shows the real numbers above the allowance, and the bar stays full", () => {
+    expect(show({ usedCredits: 4200, creditsLeft: 0, onLimit: "warn" }, "fr")).toEqual([
+      "4 200 crédits mensuels utilisés sur 3 000",
+      "Crédits restants | 0",
+      "De nouveaux crédits mensuels arrivent le 1 janvier.",
+      "Les crédits de ce mois sont épuisés. Tout continue de fonctionner.",
+    ]);
+    expect(readBar()).toMatchObject({ value: 100, width: "100%", color: "bg-destructive" });
+  });
+
+  it("shows an allowance of 0", () => {
+    expect(show({ monthlyCredits: 0, creditsLeft: 0 })[0]).toBe("0 of 0 monthly credits used");
+    expect(readBar()).toMatchObject({ value: 100, color: "bg-destructive" });
+  });
+
+  it("shows an allowance of 0 with prepaid credits as not used up", () => {
+    const lines = show({ monthlyCredits: 0, creditsLeft: 50, prepaidCreditsLeft: 50 });
+    expect(lines).toContain("Prepaid credits left | 50");
+    expect(readBar()).toMatchObject({ value: 100, color: "bg-primary" });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("shows reserved and prepaid credits, and counts only the allowance in the sentence and the bar", () => {
+    const values = {
+      usedCredits: 3200,
+      usedPrepaidCredits: 200,
+      reservedCredits: 40,
+      prepaidCreditsLeft: 1800,
+      creditsLeft: 1760,
+      prepaidExpiresAt: "2027-03-15T09:30:00.123456+00:00",
+    };
+    expect(show(values)).toEqual([
+      "3,000 of 3,000 monthly credits used",
+      "Credits left | 1,760",
+      "Reserved for work in progress | 40",
+      "Prepaid credits left | 1,800",
+      "The next prepaid credits expire on March 15.",
+      "New monthly credits come on January 1.",
+    ]);
+    expect(readBar()).toMatchObject({ value: 100, color: "bg-primary" });
+    cleanup();
+    expect(show(values, "fr").slice(1, 5)).toEqual([
+      "Crédits restants | 1 760",
+      "Réservés pour les opérations en cours | 40",
+      "Crédits prépayés restants | 1 800",
+      "Les prochains crédits prépayés expirent le 15 mars.",
+    ]);
+  });
+
+  it("names no date for prepaid credits without an end", () => {
+    const lines = show({ prepaidCreditsLeft: 10, creditsLeft: 3010 });
+    expect(lines).toContain("Prepaid credits left | 10");
+    expect(lines.filter((line) => line.includes("expire"))).toEqual([]);
+  });
+
+  it.each(["America/Los_Angeles", "Pacific/Kiritimati"])("shows the day in UTC for a person in %s", (timeZone) => {
+    vi.stubEnv("TZ", timeZone);
+    expect(new Date("2027-01-01T12:00:00Z").getTimezoneOffset()).not.toBe(0);
+    for (const ofTheApp of [undefined, timeZone]) {
+      expect(show({ prepaidExpiresAt: "2027-01-31T23:59:59+00:00" }, "en", ofTheApp).slice(-2)).toEqual([
+        "The next prepaid credits expire on January 31.",
+        "New monthly credits come on January 1.",
+      ]);
+      cleanup();
+    }
+  });
+
+  it("names each amount for a screen reader", () => {
+    show({ reservedCredits: 40, creditsLeft: 2960 });
+    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(["Credits left", "Reserved for work in progress"]);
+    expect(screen.getAllByRole("definition").map((value) => value.textContent)).toEqual(["2,960", "40"]);
+  });
+});

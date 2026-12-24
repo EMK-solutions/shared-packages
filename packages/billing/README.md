@@ -12,7 +12,12 @@ The package knows no price, no plan and no payment.
 | `@emk/billing/server/read-summary` | `readUsageSummary`, with the client of the signed-in person |
 | `@emk/billing/server/billing-client` | The types `BillingClient` and `BillingFailure` |
 
-These modules import no package. A `SupabaseClient` is a `BillingClient`.
+| `@emk/billing/ui/usage-panel` | `UsagePanel`: the credits of an organization this month |
+| `@emk/billing/ui/usage-notice` | `UsageNotice`: one line when few credits or none are left |
+| `@emk/billing/messages` | `usageMessagesFor(locale)`, the texts of both in English and French |
+| `@emk/billing/styles.css` | Tells Tailwind where the classes of both are |
+
+`core/`, `server/` and `messages/` import no package. A `SupabaseClient` is a `BillingClient`. Only `ui/` needs `react` and `use-intl`, which the app installs.
 
 ## Credits
 
@@ -142,6 +147,41 @@ A key works once in an organization. A repeated call returns false and changes n
 A member reads the usage with `readUsageSummary(supabase, organizationId)`, with the client of the signed-in person. `summary` is null for everybody else, and before the defaults are set.
 
 It calls `usage_summary`, which has one row: `on_limit`, `monthly_credits`, `used_credits`, `used_prepaid_credits`, `reserved_credits`, `prepaid_credits_left`, `credits_left`, `resets_at` and `prepaid_expires_at`, the next end of prepaid credits that are left. The guest of a workspace gets no row.
+
+## Show the usage
+
+The app imports the styles after Tailwind CSS 4 and a theme with the color names of `@emk/ui-kit`:
+
+```css
+@import "tailwindcss";
+@import "@emk/ui-kit/theme.css";
+@import "@emk/billing/styles.css";
+```
+
+It gives the texts under the name `usage`. The components run in the browser:
+
+```tsx
+"use client";
+
+import type { UsageSummary } from "@emk/billing/core/usage-summary";
+import { usageMessagesFor } from "@emk/billing/messages";
+import { UsagePanel } from "@emk/billing/ui/usage-panel";
+import { IntlProvider } from "use-intl";
+
+export function Credits({ summary }: { summary: UsageSummary }): React.JSX.Element {
+  return (
+    <IntlProvider locale="en" messages={{ usage: usageMessagesFor("en") }}>
+      <h1>Credits</h1>
+      <UsagePanel summary={summary} />
+    </IntlProvider>
+  );
+}
+```
+
+- **`UsagePanel`** has no title. It shows what counts against the allowance, the credits left, reserved and prepaid credits when there are any, the dates, and the notice.
+- **`UsageNotice`** shows nothing until at most 20% are left. An app can put it above its pages, with a link as `children`: `<UsageNotice summary={summary}><a href="/usage">Show usage</a></UsageNotice>`. The panel holds it already.
+- **Days are in UTC**, as the months are, in every time zone.
+- With `next-intl`, the version of `use-intl` must be the one that `next-intl` uses, or the components find no texts.
 
 ## Rules for a server
 
