@@ -127,7 +127,7 @@ A signed-in person never writes these tables directly. Write them on the server,
 - Indexes that are not unique, and unique rules with the primary key as a part of their key. After `include` it does not count.
 - Triggers, and tables of its own that point to the four tables.
 
-Not allowed are another policy on the four tables, a unique rule or a check on a column of the package, also in an expression or a condition, a foreign key with only columns of the package, and a required column without a default. The package could then not add a row, or would no longer decide who reads.
+Not allowed are another policy on the four tables, a unique rule or a check on a column of the package, also in an expression or a condition, a foreign key with only columns of the package or with one of them and `match full`, and a required column without a default. The package could then not add a row, or would no longer decide who reads.
 
 Rules on your own columns can stop new accounts too, and the package does not find them. For example, a unique column with a fixed default, or with a value generated from the name, accepts only the first new person. So create two new persons in the database tests of your app, and call `ensure_personal_workspace` for each of them. Both calls must return `is_new` as true.
 

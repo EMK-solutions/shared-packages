@@ -234,6 +234,13 @@ describe("a difference stops the file and undoes it", () => {
       "constraint tenants_name_fkey on tenants",
     ],
     [
+      "a foreign key that matches in full and has a column of the package",
+      `create table public.teams (id uuid, workspace_id uuid, primary key (id, workspace_id));
+      alter table public.workspaces add column team_id uuid, add constraint workspaces_team_fkey
+        foreign key (team_id, id) references public.teams (id, workspace_id) match full not valid`,
+      "constraint workspaces_team_fkey on workspaces",
+    ],
+    [
       "a required column of the app without a default",
       "alter table public.workspaces alter column color drop default",
       "column workspaces.color",
@@ -279,6 +286,16 @@ it("does not say that nothing was changed when it ran without a transaction", as
 
 describe("an app may add", () => {
   it.each<[name: string, change: string]>([
+    [
+      "a unique index on its own column with a condition that includes a column of the package",
+      `alter table public.tenants add column code text;
+      create unique index tenants_code_idx on public.tenants (code) include (id) where code is not null`,
+    ],
+    [
+      "a unique index on an expression of its own column that includes a column of the package",
+      `alter table public.tenants add column code text;
+      create unique index tenants_code_idx on public.tenants (lower(code)) include (id)`,
+    ],
     ["a column that allows null", "alter table public.tenants add column note text"],
     [
       "a column with a default and a check",

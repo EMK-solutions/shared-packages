@@ -302,19 +302,14 @@ as $body$
     group by c.table_id
   ),
   -- Unique rules and exclusions of a product. is_on_own: a column of the package decides which rows it refuses, as a
-  -- key, in an expression or in the condition. An included column decides nothing. Postgres records no dependency for
-  -- a whole row, which is column 0 in the stored expression.
+  -- key, in an expression or in the condition. An included column decides nothing. The stored
+  -- expression names its columns by number, and 0 is the whole row.
   -- has_key: a unique rule with the primary key as a part of its key cannot refuse a row, so it is fine.
   indexes as (
     select t.id as table_id, i.indexrelid, i.indisunique, i.indisvalid,
       format('index %s on %s', c.relname, t.name) as item, pg_get_indexdef(i.indexrelid) as definition,
       o.numbers && k.numbers
-        or concat(i.indexprs, i.indpred) ~ ':varattno 0 '
-        or (concat(i.indexprs, i.indpred) <> '' and exists (
-          select 1 from pg_catalog.pg_depend d
-          where d.classid = 'pg_catalog.pg_class'::regclass and d.objid = i.indexrelid
-            and d.refclassid = 'pg_catalog.pg_class'::regclass and d.refobjid = t.id and d.refobjsubid = any (o.numbers)
-        )) as is_on_own,
+        or concat(i.indexprs, i.indpred) ~ format(':varattno (0|%s) ', array_to_string(o.numbers, '|')) as is_on_own,
       exists (
         select 1 from pg_catalog.pg_index p
         where p.indrelid = t.id and p.indisprimary and p.indkey::int2[] <@ k.numbers
@@ -344,8 +339,9 @@ as $body$
           when 'x' then i.is_on_own
           -- Column 0 is the whole row.
           when 'c' then o.numbers && k.conkey or 0 = any (k.conkey)
-          -- With a column of the product in it, the product decides whether the key applies.
-          when 'f' then k.conkey <@ o.numbers
+          -- With a column of the product in it, the product decides whether the key applies. Not with "match full":
+          -- it refuses a row in which only some of the columns are null.
+          when 'f' then k.conkey <@ o.numbers or (k.confmatchtype = 'f' and k.conkey && o.numbers)
         end as is_not_allowed
       from account_tables t
       join pg_catalog.pg_constraint k on k.conrelid = t.id and k.contype in ('p', 'u', 'f', 'c', 'x')
