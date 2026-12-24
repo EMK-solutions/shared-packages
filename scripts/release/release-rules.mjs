@@ -22,6 +22,18 @@ export function releaseAddress({ name, version }) {
 }
 
 /**
+ * How an app installs a release. app-nav does not work without ui-kit, so its command names both. The range of the
+ * packed peer starts at the version of ui-kit in the repository, and `releaseErrors` checks that this one is released.
+ * @param {{ name: "ui-kit" | "auth" | "app-nav", version: string }} release
+ * @param {string} uiKitVersion
+ * @returns {string}
+ */
+export function installCommand(release, uiKitVersion) {
+  if (release.name !== "app-nav") return `pnpm add ${releaseAddress(release)}`;
+  return ["pnpm add", releaseAddress({ name: "ui-kit", version: uiKitVersion }), releaseAddress(release)].join(" \\\n  ");
+}
+
+/**
  * The text under `## <version>`. Null without that heading.
  * @param {string} changelog
  * @param {string} version

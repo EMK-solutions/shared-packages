@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changelogSection, parseTag, releaseAddress, releaseErrors } from "./release-rules.mjs";
+import { changelogSection, installCommand, parseTag, releaseAddress, releaseErrors } from "./release-rules.mjs";
 
 const CHANGELOG = `# Changelog
 
@@ -47,6 +47,21 @@ describe("releaseAddress", () => {
   it("names the tag and the file", () => {
     expect(releaseAddress({ name: "ui-kit", version: "0.1.0" })).toBe(
       "https://github.com/EMK-solutions/shared-packages/releases/download/ui-kit-v0.1.0/emk-ui-kit-0.1.0.tgz",
+    );
+  });
+});
+
+describe("installCommand", () => {
+  const DOWNLOADS = "https://github.com/EMK-solutions/shared-packages/releases/download";
+
+  it("names the release", () => {
+    expect(installCommand({ name: "ui-kit", version: "0.1.0" }, "0.1.0")).toBe(`pnpm add ${DOWNLOADS}/ui-kit-v0.1.0/emk-ui-kit-0.1.0.tgz`);
+    expect(installCommand({ name: "auth", version: "0.2.0" }, "0.1.0")).toBe(`pnpm add ${DOWNLOADS}/auth-v0.2.0/emk-auth-0.2.0.tgz`);
+  });
+
+  it("names ui-kit too for app-nav", () => {
+    expect(installCommand({ name: "app-nav", version: "0.1.0" }, "0.1.1")).toBe(
+      `pnpm add \\\n  ${DOWNLOADS}/ui-kit-v0.1.1/emk-ui-kit-0.1.1.tgz \\\n  ${DOWNLOADS}/app-nav-v0.1.0/emk-app-nav-0.1.0.tgz`,
     );
   });
 });

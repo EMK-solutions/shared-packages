@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { changelogSection, parseTag, releaseAddress, releaseErrors } from "./release-rules.mjs";
+import { changelogSection, installCommand, parseTag, releaseErrors } from "./release-rules.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (...parts) => readFileSync(path.join(root, ...parts), "utf8");
@@ -47,7 +47,7 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-const notes = `${changelogSection(changelog, release.version)}\n\n## Install\n\n\`\`\`bash\npnpm add ${releaseAddress(release)}\n\`\`\`\n`;
+const notes = `${changelogSection(changelog, release.version)}\n\n## Install\n\n\`\`\`bash\n${installCommand(release, versionOf("ui-kit"))}\n\`\`\`\n`;
 mkdirSync(path.dirname(path.resolve(values.notes)), { recursive: true });
 writeFileSync(values.notes, notes);
 console.log(`${tag} is ready. The notes are in ${values.notes}.`);
