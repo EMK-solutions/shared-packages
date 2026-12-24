@@ -83,7 +83,7 @@ async function itemsOfFailedInstall(): Promise<string[]> {
 
 it("keeps the rows, the column of the app and every object", async () => {
   const [rows, oids] = [await readRows(), await readOids()];
-  for (const table of TABLES) expect(rows[table]).toHaveLength(2);
+  for (const table of TABLES) expect(rows[table]).toHaveLength(3);
   expect(rows.workspaces[0]).toMatchObject({ color: "green" });
 
   await installAccounts(migrator);
