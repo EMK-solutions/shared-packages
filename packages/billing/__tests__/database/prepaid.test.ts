@@ -14,6 +14,7 @@ import {
   type Organization,
 } from "../testing/billing-database";
 
+const INVALID_PARAMETER = "22023";
 const NOT_NULL_VIOLATION = "23502";
 const FOREIGN_KEY_VIOLATION = "23503";
 const CHECK_VIOLATION = "23514";
@@ -98,6 +99,15 @@ describe("grant_credits", () => {
     expect(await call(randomUUID(), "a", 1, "Test")).toBe(FOREIGN_KEY_VIOLATION);
     expect(await readUsed()).toEqual({});
   });
+});
+
+it.each(["infinity", "-infinity"])("grant_credits refuses %s as the end", async (end) => {
+  const call = migrator.query("select public.grant_credits($1, 'a', 1, $2, 'Test')", [organizationId, end]);
+  await expect(call).rejects.toMatchObject({
+    code: INVALID_PARAMETER,
+    message: "The end of the credits must be a date, or null for never.",
+  });
+  expect(await readUsed()).toEqual({});
 });
 
 describe("the order", () => {

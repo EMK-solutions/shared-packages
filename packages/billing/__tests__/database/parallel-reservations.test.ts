@@ -2,6 +2,7 @@ import { errorCode, type TestDatabase } from "@emk/sql-tools/testing/test-databa
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { balance, createBillingDatabase, createOrganization, grant, record, release, reserve, settle, type Organization } from "../testing/billing-database";
+import { waitForLockWaits } from "../testing/lock-waits";
 import { runTogether } from "../testing/parallel-calls";
 
 const LOCK_NOT_AVAILABLE = "55P03";
@@ -60,6 +61,22 @@ describe.each([
     expect(codes.filter((code) => code === null)).toHaveLength(1);
     expect(codes.filter((code) => code === UNIQUE_VIOLATION)).toHaveLength(CONNECTIONS - 1);
     expect(await balance(migrator, organization.organizationId)).toMatchObject({ reservedCredits: 1 });
+  });
+
+  it("release a reservation that is not committed yet", async () => {
+    const organization = await createForTest();
+    const { organizationId } = organization;
+    const [reserving, releasing] = clients;
+    await reserving.query("begin");
+    await reserve(reserving, organization, { key: "a", credits: 40 });
+    const released = release(releasing, organizationId, "a");
+    try {
+      await waitForLockWaits(postgres, 1);
+    } finally {
+      await reserving.query("commit");
+    }
+    await released;
+    expect(await countRows("usage_reservations", organizationId)).toBe(0);
   });
 });
 

@@ -28,9 +28,10 @@ The package ESLint config enforces rules 1 to 4. It already has the rules for `s
 ## SQL rules
 
 1. **A released file never changes**, also not a comment. A change is a new file with the next number.
-2. The functions that change credits first call `lock_billing_account`, then read. It locks the person, the organization and its billing row, in this order. Another order can end in a deadlock with the deletion of an account. It refuses every isolation level except `read committed`.
+2. The functions that change credits first call `lock_billing_account`, then read. It locks the person, the organization and its billing row, in this order. Another order can end in a deadlock with the deletion of an account. It refuses every isolation level except `read committed`. `release_usage` takes the locks of the organization and its billing row in the same order, but without these errors, because there may be nothing to release.
+   An operation in the ledger never has a reservation: a function that books deletes it.
 3. The ledger is only added to. Nobody but the functions writes the tables.
-4. `billing_schema_differences()` holds the parameters and a checksum of the body of every other function. When you change a body, run `pnpm test:db`: the error shows the new value.
+4. `billing_schema_differences()` holds the parameters and a checksum of the body of every other function. It must run on Postgres 15 and later, so a right or a column of a newer version needs a check of the version. When you change a body, run `pnpm test:db`: the error shows the new value.
 5. No amount is above 1,000,000,000,000. The tables check it, and `require_billing_amounts` gives the clear error. A new amount gets both.
 6. The file needs the tables of `@emk/accounts`. No code here imports that package. The tests read its SQL with `readReleasedSql("accounts")`.
 

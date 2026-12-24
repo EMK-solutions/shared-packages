@@ -1,7 +1,7 @@
 import { errorCode, type TestDatabase } from "@emk/sql-tools/testing/test-database";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createBillingDatabase, createOrganization, grant, record, reserve, settle, type Organization } from "../testing/billing-database";
+import { createBillingDatabase, createOrganization, grant, record, release, reserve, settle, type Organization } from "../testing/billing-database";
 import { waitForLockWaits } from "../testing/lock-waits";
 
 const FOREIGN_KEY_VIOLATION = "23503";
@@ -134,6 +134,27 @@ describe.each(BOOKINGS)("$name and the deletion of the account at the same time"
     await expectNothingLeft();
     expect(await errorCode(book(booking))).toBe(FOREIGN_KEY_VIOLATION);
   });
+});
+
+/** Without a person, the lock of the organization is the only one that comes in the right order. */
+const CALLS_WITHOUT_PERSON: [string, (client: pg.Client) => Promise<unknown>, string | null][] = [
+  ["record_usage", (client) => record(client, organization, { key: "new", credits: 5, userId: null }), FOREIGN_KEY_VIOLATION],
+  ["reserve_usage", (client) => reserve(client, organization, { key: "new", credits: 5, userId: null }), FOREIGN_KEY_VIOLATION],
+  ["settle_usage", (client) => settle(client, organization.organizationId, { key: "open", credits: 4 }), FOREIGN_KEY_VIOLATION],
+  ["grant_credits", (client) => grant(client, organization.organizationId, { key: "new", credits: 5 }), FOREIGN_KEY_VIOLATION],
+  ["release_usage", (client) => release(client, organization.organizationId, "open"), null],
+];
+
+it.each(CALLS_WITHOUT_PERSON)("%s without a person waits for a deletion of the organization, without a deadlock", async (_name, call, code) => {
+  await postgres.query("update public.usage_reservations set user_id = null where tenant_id = $1", [organization.organizationId]);
+  await deleting.query("begin");
+  await deleting.query("select 1 from public.tenants where id = $1 for update", [organization.organizationId]);
+  const result = errorCode(call(booking));
+  await waitForLockWaits(postgres, 1);
+  const deletion = await errorCode(deleteOrganization(deleting));
+  await deleting.query("commit");
+  expect({ deletion, call: await result }).toEqual({ deletion: null, call: code });
+  await expectNothingLeft();
 });
 
 it("settles without the person when the person is deleted at the same time and the organization stays", async () => {

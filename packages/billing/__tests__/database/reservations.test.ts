@@ -206,6 +206,33 @@ describe("settle_usage", () => {
   });
 });
 
+describe("a reservation of an operation that is in the ledger", () => {
+  it("ends when record_usage books the operation", async () => {
+    await reserve(migrator, organization, { key: "a", credits: 50 });
+    await reserve(migrator, organization, { key: "b", credits: 10 });
+    expect(await record(migrator, organization, { key: "a", credits: 50 })).toBe(40);
+    expect(await settle(migrator, organizationId, { key: "a", credits: 50 })).toBe(40);
+    expect(await balance(migrator, organizationId)).toMatchObject({ usedCredits: 50, reservedCredits: 10 });
+    expect(await readReservations()).toMatchObject([{ operation_key: "b" }]);
+  });
+
+  it.each([
+    ["settle_usage", () => settle(migrator, organizationId, { key: "a", credits: 50 })],
+    ["record_usage", () => record(migrator, organization, { key: "a", credits: 50 })],
+  ])("ends with the next %s, and the ledger stays", async (_name, call) => {
+    await record(migrator, organization, { key: "a", credits: 40 });
+    // No function leaves such a row. It would hold the credits a second time.
+    await migrator.query(
+      `insert into public.usage_reservations (tenant_id, operation_key, feature, credits, expires_at)
+        values ($1, 'a', 'text', 50, now() + interval '1 hour')`,
+      [organizationId],
+    );
+    expect(await call()).toBe(60);
+    expect(await readReservations()).toEqual([]);
+    expect(await readLedger()).toMatchObject([{ operation_key: "a", credits: "40" }]);
+  });
+});
+
 describe("release_usage", () => {
   it("gives the credits back, and changes nothing when it is called again", async () => {
     await reserve(migrator, organization, { key: "a", credits: 40 });
@@ -216,6 +243,10 @@ describe("release_usage", () => {
     }
     expect(await readReservations()).toMatchObject([{ operation_key: "b" }]);
     expect(await readLedger()).toEqual([]);
+  });
+
+  it("changes nothing for an unknown organization", async () => {
+    expect(await errorCode(release(migrator, randomUUID(), "a"))).toBeNull();
   });
 
   it("changes nothing after the operation was settled", async () => {

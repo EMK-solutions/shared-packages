@@ -297,6 +297,9 @@ set search_path = ''
 as $body$
 begin
   perform public.require_billing_amounts(p_credits, null);
+  if not isfinite(p_expires_at) then
+    raise exception 'The end of the credits must be a date, or null for never.' using errcode = 'invalid_parameter_value';
+  end if;
   perform public.lock_billing_account(p_tenant_id, null);
   insert into public.credit_grants (tenant_id, grant_key, credits, expires_at, reason)
   values (p_tenant_id, p_grant_key, p_credits, p_expires_at, p_reason)
@@ -367,18 +370,29 @@ begin
     end if;
     perform public.book_usage(p_tenant_id, p_operation_key, v_operation.workspace_id, v_operation.user_id,
       v_operation.feature, p_credits, p_cost_micros, p_details, v_operation.created_at);
-    delete from public.usage_reservations o where o.tenant_id = p_tenant_id and o.operation_key = p_operation_key;
   end if;
+  -- Also when the key was in the ledger already, so that an operation never counts twice.
+  delete from public.usage_reservations o where o.tenant_id = p_tenant_id and o.operation_key = p_operation_key;
   return (select b.credits_left from public.billing_balance(p_tenant_id) b);
 end;
 $body$;
 
 create function public.release_usage(p_tenant_id uuid, p_operation_key text) returns void
-language sql
+language plpgsql
 security definer
 set search_path = ''
 as $body$
+begin
+  -- Waits for a call that reserves this key now, also when it is the first one of the organization and makes the
+  -- billing row. The order of lock_billing_account, but without its errors: there may be nothing to release.
+  perform 1 from public.tenants t where t.id = p_tenant_id for key share;
+  if not found then
+    return;
+  end if;
+  insert into public.billing_accounts (tenant_id) values (p_tenant_id) on conflict (tenant_id) do nothing;
+  perform 1 from public.billing_accounts a where a.tenant_id = p_tenant_id for update;
   delete from public.usage_reservations o where o.tenant_id = p_tenant_id and o.operation_key = p_operation_key;
+end;
 $body$;
 
 create function public.record_usage(
@@ -396,6 +410,8 @@ begin
     perform public.book_usage(p_tenant_id, p_operation_key, p_workspace_id, p_user_id, p_feature, p_credits,
       p_cost_micros, p_details, now());
   end if;
+  -- An operation that is booked holds no credits any more.
+  delete from public.usage_reservations o where o.tenant_id = p_tenant_id and o.operation_key = p_operation_key;
   return (select b.credits_left from public.billing_balance(p_tenant_id) b);
 end;
 $body$;
@@ -508,6 +524,11 @@ as $body$
       ('index usage_reservations_workspace_id_idx on usage_reservations', 'CREATE INDEX usage_reservations_workspace_id_idx ON public.usage_reservations USING btree (workspace_id)'),
       ('index usage_ledger_user_id_idx on usage_ledger', 'CREATE INDEX usage_ledger_user_id_idx ON public.usage_ledger USING btree (user_id)'),
       ('index usage_ledger_tenant_id_month_idx on usage_ledger', 'CREATE INDEX usage_ledger_tenant_id_month_idx ON public.usage_ledger USING btree (tenant_id, month)'),
+      ('table billing_defaults', 'logged'),
+      ('table billing_accounts', 'logged'),
+      ('table credit_grants', 'logged'),
+      ('table usage_reservations', 'logged'),
+      ('table usage_ledger', 'logged'),
       ('row security of billing_defaults', 'on'),
       ('row security of billing_accounts', 'on'),
       ('row security of credit_grants', 'on'),
@@ -521,11 +542,11 @@ as $body$
       ('function require_billing_amounts(bigint,bigint)', '(p_credits bigint, p_cost_micros bigint) void plpgsql volatile search_path="": md5 523cba2ea7b9399d4d827bad51ffa798'),
       ('function set_billing_defaults(bigint,text)', '(p_monthly_credits bigint, p_on_limit text) void sql volatile security definer search_path="": md5 474a988800313a94eacab0403faf2eb9'),
       ('function set_billing_account(uuid,bigint,text)', '(p_tenant_id uuid, p_monthly_credits bigint, p_on_limit text) void plpgsql volatile security definer search_path="": md5 41b9bf00408be46564c6547ecf358f02'),
-      ('function grant_credits(uuid,text,bigint,timestamptz,text)', '(p_tenant_id uuid, p_grant_key text, p_credits bigint, p_expires_at timestamp with time zone, p_reason text) boolean plpgsql volatile security definer search_path="": md5 73312b7ed6180ae3685cd7eb8807757a'),
+      ('function grant_credits(uuid,text,bigint,timestamptz,text)', '(p_tenant_id uuid, p_grant_key text, p_credits bigint, p_expires_at timestamp with time zone, p_reason text) boolean plpgsql volatile security definer search_path="": md5 7935f4178a264edc1c6e17456bd0bd19'),
       ('function reserve_usage(uuid,text,uuid,uuid,text,bigint,integer)', '(p_tenant_id uuid, p_operation_key text, p_workspace_id uuid, p_user_id uuid, p_feature text, p_credits bigint, p_valid_seconds integer) TABLE(is_reserved boolean, credits_left bigint) plpgsql volatile security definer search_path="": md5 649ec82da1eaeb0e6fbe85d283497ab2'),
-      ('function settle_usage(uuid,text,bigint,bigint,jsonb)', '(p_tenant_id uuid, p_operation_key text, p_credits bigint, p_cost_micros bigint, p_details jsonb) bigint plpgsql volatile security definer search_path="": md5 145c469d799d28b974c1c75f16b027f0'),
-      ('function release_usage(uuid,text)', '(p_tenant_id uuid, p_operation_key text) void sql volatile security definer search_path="": md5 554b209bc0f01c086c3133fed8c9734e'),
-      ('function record_usage(uuid,text,uuid,uuid,text,bigint,bigint,jsonb)', '(p_tenant_id uuid, p_operation_key text, p_workspace_id uuid, p_user_id uuid, p_feature text, p_credits bigint, p_cost_micros bigint, p_details jsonb) bigint plpgsql volatile security definer search_path="": md5 cf6c427dccaa4063291d5babd4315fa9'),
+      ('function settle_usage(uuid,text,bigint,bigint,jsonb)', '(p_tenant_id uuid, p_operation_key text, p_credits bigint, p_cost_micros bigint, p_details jsonb) bigint plpgsql volatile security definer search_path="": md5 cb769d89c467712029aa83ec194eac3c'),
+      ('function release_usage(uuid,text)', '(p_tenant_id uuid, p_operation_key text) void plpgsql volatile security definer search_path="": md5 4acf3e038234542b4327ad052a14b173'),
+      ('function record_usage(uuid,text,uuid,uuid,text,bigint,bigint,jsonb)', '(p_tenant_id uuid, p_operation_key text, p_workspace_id uuid, p_user_id uuid, p_feature text, p_credits bigint, p_cost_micros bigint, p_details jsonb) bigint plpgsql volatile security definer search_path="": md5 824c5f065cc4eb398307fecf0ab1578f'),
       ('function usage_summary(uuid)', '(p_tenant_id uuid) TABLE(on_limit text, monthly_credits bigint, used_credits bigint, used_prepaid_credits bigint, reserved_credits bigint, prepaid_credits_left bigint, credits_left bigint, resets_at timestamp with time zone, prepaid_expires_at timestamp with time zone) sql stable security definer search_path="": md5 44ac950e7a0205c7d7bdaf9f5e4b515b'),
       ('execute of billing_month(timestamptz)', 'none'),
       ('execute of billing_balance(uuid)', 'none'),
@@ -541,6 +562,7 @@ as $body$
       ('execute of release_usage(uuid,text)', 'service_role'),
       ('execute of record_usage(uuid,text,uuid,uuid,text,bigint,bigint,jsonb)', 'service_role'),
       ('execute of usage_summary(uuid)', 'authenticated'),
+      ('execute of billing_schema_differences()', 'service_role'),
       ('owner of the tables and functions', 'the same role'),
       ('grants of billing_defaults to anon', 'none'),
       ('grants of billing_accounts to anon', 'none'),
@@ -568,6 +590,9 @@ as $body$
     union all
     select format('constraint %s on %s', k.conname, t.name),
       pg_get_constraintdef(k.oid) || case when k.convalidated then '' else ' (not validated)' end
+        -- A foreign key works through triggers on both tables.
+        || case when exists (select 1 from pg_catalog.pg_trigger g where g.tgconstraint = k.oid and g.tgenabled in ('D', 'R'))
+          then ' (disabled)' else '' end
     from billing_tables t
     join pg_catalog.pg_constraint k on k.conrelid = t.id and k.contype in ('p', 'u', 'f', 'c', 'x')
     union all
@@ -587,7 +612,22 @@ as $body$
     from billing_tables t
     join pg_catalog.pg_trigger g on g.tgrelid = t.id and not g.tgisinternal
     union all
-    select format('row security of %s', t.name), case when c.relrowsecurity then 'on' else 'off' end
+    -- A rule can turn an insert into nothing, without an error.
+    select format('rule %s on %s', w.rulename, t.name), pg_get_ruledef(w.oid)
+    from billing_tables t
+    join pg_catalog.pg_rewrite w on w.ev_class = t.id
+    union all
+    select format('table %s', t.name), case c.relpersistence when 'p' then 'logged' else 'unlogged' end
+    from billing_tables t
+    join pg_catalog.pg_class c on c.oid = t.id
+    union all
+    -- A query of a table also reads the rows of the tables that inherit from it.
+    select format('table %s inherits from %s', h.inhrelid::regclass, t.name), 'yes'
+    from billing_tables t
+    join pg_catalog.pg_inherits h on h.inhparent = t.id
+    union all
+    select format('row security of %s', t.name),
+      case when c.relrowsecurity then 'on' else 'off' end || case when c.relforcerowsecurity then ' (forced)' else '' end
     from billing_tables t
     join pg_catalog.pg_class c on c.oid = t.id
     union all
@@ -632,15 +672,21 @@ as $body$
         select string_agg(r, ', ' order by r) from unnest(array['anon', 'authenticated', 'service_role']) r
         where has_function_privilege(r, f.id, 'EXECUTE')
       ), 'none')
-    from billing_functions f
+    from (
+      select name, id from billing_functions
+      union all
+      select 'billing_schema_differences()', to_regprocedure('public.billing_schema_differences()')
+    ) f
     where f.id is not null
     union all
     select format('grants of %s to %s', t.name, r.name),
       coalesce((
         select string_agg(g.privilege, ', ' order by g.position)
-        from unnest(array['SELECT', 'INSERT', 'UPDATE', 'REFERENCES', 'DELETE', 'TRUNCATE', 'TRIGGER'])
+        from unnest(array['SELECT', 'INSERT', 'UPDATE', 'REFERENCES', 'DELETE', 'TRUNCATE', 'TRIGGER']
+            -- Postgres 16 and older do not know this right and would stop.
+            || case when current_setting('server_version_num')::integer >= 170000 then array['MAINTAIN'] else '{}' end)
           with ordinality g (privilege, position)
-        where case when g.privilege in ('DELETE', 'TRUNCATE', 'TRIGGER')
+        where case when g.privilege in ('DELETE', 'TRUNCATE', 'TRIGGER', 'MAINTAIN')
           then has_table_privilege(r.name, t.id, g.privilege)
           else has_any_column_privilege(r.name, t.id, g.privilege)
         end
@@ -680,7 +726,7 @@ comment on function public.set_billing_defaults(bigint, text) is
 comment on function public.set_billing_account(uuid, bigint, text) is
   'The values of one organization, for example after a change of its plan. Null means the default. Works at once: what was used this month still counts.';
 comment on function public.grant_credits(uuid, text, bigint, timestamptz, text) is
-  'Adds prepaid credits. False when this key was granted before; nothing changes then. expires_at null: never.';
+  'Adds prepaid credits. False when this key was granted before; nothing changes then. expires_at null: never. It cannot be infinity.';
 comment on function public.reserve_usage(uuid, text, uuid, uuid, text, bigint, integer) is
   'Before a paid operation: holds the most that it can cost. is_reserved false: the limit is reached, do not start it. credits_left is what is left after the answer. Fails with 23505 when the key was used, also when too few credits are left.';
 comment on function public.settle_usage(uuid, text, bigint, bigint, jsonb) is
@@ -688,7 +734,7 @@ comment on function public.settle_usage(uuid, text, bigint, bigint, jsonb) is
 comment on function public.release_usage(uuid, text) is
   'Gives the reserved credits back, when the operation cost nothing. A repeated call changes nothing.';
 comment on function public.record_usage(uuid, text, uuid, uuid, text, bigint, bigint, jsonb) is
-  'Adds a ledger row without a reservation, for a product that only warns. A repeated call changes nothing. Returns the credits left.';
+  'Adds a ledger row without a reservation, for a product that only warns. A reservation with the same key ends. A repeated call changes nothing. Returns the credits left.';
 comment on function public.usage_summary(uuid) is
   'The usage of an organization for its members. No row for everybody else, and none before the defaults are set.';
 comment on function public.billing_schema_differences() is

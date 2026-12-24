@@ -55,7 +55,7 @@ An operation is one paid request, such as a model call. The server chooses its k
 | `reserve_usage` | Before the request | Holds the most credits that it can cost. With `stop` and too few credits left, `is_reserved` is false and nothing is written: do not start the request |
 | `settle_usage` | After the request | Replaces the reservation by a row in the ledger, with the real credits and cost |
 | `release_usage` | After a request that cost nothing | Gives the reserved credits back |
-| `record_usage` | After a request without a reservation | Adds the row in the ledger. For an app that only warns |
+| `record_usage` | After a request without a reservation | Adds the row in the ledger. For an app that only warns. A reservation with the same key ends |
 
 With the client of `service_role`:
 
@@ -87,6 +87,7 @@ const { data: creditsLeft, error: settleError } = await supabase.rpc("settle_usa
 
 - **More than was reserved** is booked in full, also above the limit. Only the next reservation is refused.
 - **After the time of a reservation** its credits are free again. A late `settle_usage` still books, because the money was spent.
+- **`release_usage` at the same time as `reserve_usage`** for the same key waits for it, and then releases the reservation.
 - **With `warn`** `reserve_usage` never refuses. The credits left are never below 0.
 - **Calls at the same time** for one organization run one after the other, so they never reserve more than there is. Organizations do not wait for each other. A call holds its lock until the end of its transaction, so never keep one open during the request.
 
@@ -96,7 +97,7 @@ A call that fails changes nothing.
 
 | Code | Meaning |
 |---|---|
-| `22023` | An amount is too large, or a time is not from 1 second to 1 day. In `settle_usage` and `record_usage` also negative or missing credits |
+| `22023` | An amount is too large, a reservation is not for 1 second to 1 day, or the end of prepaid credits is infinity. In `settle_usage` and `record_usage` also negative or missing credits |
 | `23502` | A key, a feature or a reason is missing. In `reserve_usage` and `grant_credits` also the credits |
 | `23503` | The organization or the person does not exist, or the workspace is not in the organization |
 | `23505` | `reserve_usage`: the key was used already |
@@ -147,6 +148,6 @@ Call this in the database tests of the app, as `service_role`. No row means that
 select * from public.billing_schema_differences();
 ```
 
-It compares the tables with their columns, constraints, indexes, triggers, policies and rights, and the functions with their parameters, defaults, settings, text and rights. It also reports a second function with the name of one of these, and a table or function that belongs to another role than the others.
+It compares the tables with their columns, constraints, indexes, triggers, rules, policies, row security and rights, and the functions with their parameters, defaults, settings, text and rights. It also reports foreign keys that are turned off, an unlogged table, a table that inherits from one of these, a second function with the name of one of these, and a table or function that belongs to another role than the others.
 
 An app may add only indexes that are not unique.

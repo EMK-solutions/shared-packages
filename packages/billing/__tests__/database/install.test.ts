@@ -229,10 +229,47 @@ describe("billing_schema_differences", () => {
       "create unique index one_feature on public.usage_ledger (tenant_id, feature)",
       "index one_feature on usage_ledger",
     ],
+    [
+      "a rule",
+      "create rule lose_usage as on insert to public.usage_ledger do instead nothing",
+      "rule lose_usage on usage_ledger",
+    ],
+    ["row security for the owner too", "alter table public.usage_ledger force row level security", "row security of usage_ledger"],
+    ["a table that is empty after a crash", "alter table public.usage_ledger set unlogged", "table usage_ledger"],
+    [
+      "a table that inherits",
+      "create table public.old_usage () inherits (public.usage_ledger)",
+      "table public.old_usage inherits from usage_ledger",
+    ],
+    [
+      "foreign keys that are off",
+      "alter table public.billing_accounts disable trigger all",
+      "constraint billing_accounts_tenant_id_fkey on billing_accounts",
+    ],
+    [
+      "a check that a person may call",
+      "grant execute on function public.billing_schema_differences() to authenticated",
+      "execute of billing_schema_differences()",
+    ],
+    [
+      "a check that the server may not call",
+      "revoke execute on function public.billing_schema_differences() from service_role",
+      "execute of billing_schema_differences()",
+    ],
+    ["a right to maintain", "grant maintain on public.usage_ledger to service_role", "grants of usage_ledger to service_role"],
     ["a dropped index", "drop index public.usage_ledger_user_id_idx", "index usage_ledger_user_id_idx on usage_ledger"],
   ])("finds %s", async (_name, change, item) => {
     expect((await differencesAfter(change)).map((difference) => difference.item)).toEqual([item]);
     expect(await readDifferences(postgres)).toEqual([]);
+  });
+
+  it("finds foreign keys that are off in the table of the organizations", async () => {
+    const items = (await differencesAfter("alter table public.tenants disable trigger all")).map(({ item }) => item);
+    expect(items).toEqual(
+      ["billing_accounts", "credit_grants", "usage_ledger", "usage_reservations"].map(
+        (table) => `constraint ${table}_tenant_id_fkey on ${table}`,
+      ),
+    );
   });
 
   it("accepts any owner, when it is the same for everything", async () => {
