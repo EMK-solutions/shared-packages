@@ -28,6 +28,7 @@ Node 24 and pnpm. The version of pnpm is in `package.json`.
 ```bash
 pnpm install
 pnpm check           # Lint, types and tests. Run it before every commit
+pnpm test:db         # Tests the SQL in a database. Needs Docker. See "Database tests"
 pnpm test:packages   # Packs the packages and tries them in empty apps. See "Packed packages"
 pnpm sync:exports    # Writes the exports maps. Run it after you add, move or delete a file
 ```
@@ -41,6 +42,12 @@ GitHub runs `pnpm check` and `pnpm test:packages` for every pull request. `main`
 - A name that is unused on purpose starts with `_`.
 - Each test is next to its source: `foo.ts`, `foo.test.ts`.
 - Do not disable a lint rule. The import rules of a package keep its parts separate.
+
+## Database tests
+
+`pnpm test:db` needs Docker. `scripts/database/run.mjs` starts a Postgres in a container of its own, on a free port that Docker chooses, and runs the script `test:db` of every package that has one. At the end it stops this container, also after a failure and after Ctrl+C. It never touches another container or database.
+
+`pnpm check` runs no database test and needs no Docker.
 
 ## Packed packages
 
