@@ -31,6 +31,10 @@ describe("missingClasses", () => {
     expect(missingClasses('<svg class="lucide lucide-mail size-4"></svg>', "")).toEqual(["size-4"]);
   });
 
+  it("skips the elements that only mark a group or a peer", () => {
+    expect(missingClasses('<p class="group peer/menu-button group-x">x</p>', "")).toEqual(["group-x"]);
+  });
+
   it("accepts a page without classes", () => {
     expect(missingClasses('<p class="">Text</p><p>class</p>', ".flex{display:flex}")).toEqual([]);
   });

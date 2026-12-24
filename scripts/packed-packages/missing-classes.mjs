@@ -5,6 +5,8 @@ const NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 const CLASS_IN_SELECTOR = /\.((?:\\[0-9a-f]{1,6}\s?|\\.|[\w-]|[\u0080-\uffff])+)/gi;
 /** lucide-react marks its icons with these. They are not Tailwind classes. */
 const ICON_MARKER = /^lucide(-|$)/;
+/** `group` and `peer` mark an element for the variants of others, such as `group-hover:`. They have no rule. */
+const STATE_MARKER = /^(group|peer)(\/|$)/;
 
 function decodeEntities(text) {
   return text.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (entity, hex, decimal, name) => {
@@ -32,8 +34,13 @@ function classesInCss(css) {
   return classes;
 }
 
+/** The names that no selector of the CSS names. */
+export function classesWithoutRule(names, css) {
+  const styled = classesInCss(css);
+  return [...new Set(names)].filter((name) => !ICON_MARKER.test(name) && !STATE_MARKER.test(name) && !styled.has(name));
+}
+
 /** The classes in the `class` attributes of the HTML that no selector of the CSS names. */
 export function missingClasses(html, css) {
-  const styled = classesInCss(css);
-  return [...classesInHtml(html)].filter((name) => !ICON_MARKER.test(name) && !styled.has(name));
+  return classesWithoutRule(classesInHtml(html), css);
 }

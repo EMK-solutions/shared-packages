@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: ["ui-kit-v*", "auth-v*"]
+    tags: ["ui-kit-v*", "auth-v*", "app-nav-v*"]
 
 permissions: {}
 
@@ -36,7 +36,7 @@ jobs:
       - run: node scripts/release/check-release.mjs "$TAG" --notes release/upload/notes.md
       - run: |
           mkdir -p release/packages
-          for name in ui-kit auth; do
+          for name in ui-kit auth app-nav; do
             (cd "packages/$name" && pnpm pack --pack-destination "$GITHUB_WORKSPACE/release/packages")
           done
       # auth-v0.1.0 is the tag of emk-auth-0.1.0.tgz.

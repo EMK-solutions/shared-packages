@@ -20,17 +20,19 @@ First release
 
 const UI_KIT_RELEASE = {
   tag: "ui-kit-v0.1.0",
-  versions: { "ui-kit": "0.1.0", auth: "0.2.0" },
+  versions: { "ui-kit": "0.1.0", auth: "0.2.0", "app-nav": "0.2.0" },
   changelog: CHANGELOG,
   tags: ["ui-kit-v0.1.0"],
   onMain: true,
 };
 const AUTH_RELEASE = { ...UI_KIT_RELEASE, tag: "auth-v0.2.0", tags: ["ui-kit-v0.1.0", "auth-v0.2.0"] };
+const APP_NAV_RELEASE = { ...UI_KIT_RELEASE, tag: "app-nav-v0.2.0", tags: ["ui-kit-v0.1.0", "app-nav-v0.2.0"] };
 
 describe("parseTag", () => {
   it("reads the package and the version", () => {
     expect(parseTag("ui-kit-v0.1.0")).toEqual({ name: "ui-kit", version: "0.1.0" });
     expect(parseTag("auth-v1.20.3")).toEqual({ name: "auth", version: "1.20.3" });
+    expect(parseTag("app-nav-v0.1.0")).toEqual({ name: "app-nav", version: "0.1.0" });
   });
 
   it.each(["v0.1.0", "auth-0.1.0", "auth-v0.1", "auth-v0.1.0-x", "workflow-ui-v0.1.0", "auth-v0.1.00", "auth-v0.1.0\n", ""])(
@@ -74,16 +76,17 @@ describe("releaseErrors", () => {
   it("accepts a correct release of each package", () => {
     expect(releaseErrors(UI_KIT_RELEASE)).toEqual([]);
     expect(releaseErrors(AUTH_RELEASE)).toEqual([]);
+    expect(releaseErrors(APP_NAV_RELEASE)).toEqual([]);
   });
 
   it("reports only the tag when it is unknown", () => {
     expect(releaseErrors({ ...AUTH_RELEASE, tag: "v0.2.0", onMain: false })).toEqual([
-      "v0.2.0 is no release tag. Use ui-kit-v<x.y.z> or auth-v<x.y.z>.",
+      "v0.2.0 is no release tag. Use ui-kit-v<x.y.z>, auth-v<x.y.z> or app-nav-v<x.y.z>.",
     ]);
   });
 
   it("reports a version that differs from package.json", () => {
-    expect(releaseErrors({ ...AUTH_RELEASE, versions: { "ui-kit": "0.1.0", auth: "0.1.0" } })).toEqual([
+    expect(releaseErrors({ ...AUTH_RELEASE, versions: { ...AUTH_RELEASE.versions, auth: "0.1.0" } })).toEqual([
       "auth-v0.2.0 does not match version 0.1.0 in packages/auth/package.json.",
     ]);
   });
@@ -104,9 +107,12 @@ describe("releaseErrors", () => {
     expect(releaseErrors({ ...UI_KIT_RELEASE, onMain: false })).toEqual(["The commit is not on main."]);
   });
 
-  it("reports auth without the tag of the present ui-kit", () => {
+  it("reports a package that needs ui-kit without the tag of the present ui-kit", () => {
     expect(releaseErrors({ ...AUTH_RELEASE, tags: ["auth-v0.2.0", "ui-kit-v0.0.9"] })).toEqual([
       "auth needs the release of ui-kit first: the tag ui-kit-v0.1.0 does not exist.",
+    ]);
+    expect(releaseErrors({ ...APP_NAV_RELEASE, tags: ["app-nav-v0.2.0"] })).toEqual([
+      "app-nav needs the release of ui-kit first: the tag ui-kit-v0.1.0 does not exist.",
     ]);
   });
 });

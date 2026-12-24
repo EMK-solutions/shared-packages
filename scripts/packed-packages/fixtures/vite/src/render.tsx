@@ -1,4 +1,5 @@
+import { readSidebarPreferences } from "@emk/app-nav";
 import { renderToString } from "react-dom/server";
-import { SignIn } from "./sign-in";
+import { App } from "./app";
 
-console.log(renderToString(<SignIn />));
+console.log(renderToString(<App preferences={readSidebarPreferences("packed_sidebar_layout=icon", "packed")} />));

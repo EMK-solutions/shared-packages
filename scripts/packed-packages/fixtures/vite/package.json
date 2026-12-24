@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@emk/app-nav": "file:../tarballs/app-nav.tgz",
     "@emk/auth": "file:../tarballs/auth.tgz",
     "@emk/ui-kit": "file:../tarballs/ui-kit.tgz",
     "@supabase/supabase-js": "^2.119.2",
