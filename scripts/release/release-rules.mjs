@@ -1,10 +1,10 @@
 // The rules for a release tag. Reads no files and runs no commands.
 const REPOSITORY = "https://github.com/EMK-solutions/shared-packages";
-const TAG = /^(ui-kit|auth|app-nav|accounts)-v((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/;
+const TAG = /^(ui-kit|auth|app-nav|accounts|billing)-v((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/;
 /** The packages that ask for the version of ui-kit in the repository. */
 const NEEDS_UI_KIT = ["auth", "app-nav"];
 
-/** @typedef {"ui-kit" | "auth" | "app-nav" | "accounts"} PackageName */
+/** @typedef {"ui-kit" | "auth" | "app-nav" | "accounts" | "billing"} PackageName */
 
 /**
  * The package and the version of a tag such as `auth-v0.1.0`.
@@ -64,7 +64,7 @@ export function changelogSection(changelog, version) {
  */
 export function releaseErrors({ tag, versions, changelog, tags, onMain }) {
   const release = parseTag(tag);
-  if (!release) return [`${tag} is no release tag. Use ui-kit-v<x.y.z>, auth-v<x.y.z>, app-nav-v<x.y.z> or accounts-v<x.y.z>.`];
+  if (!release) return [`${tag} is no release tag. Use ui-kit-v<x.y.z>, auth-v<x.y.z>, app-nav-v<x.y.z>, accounts-v<x.y.z> or billing-v<x.y.z>.`];
 
   const { name, version } = release;
   const errors = [];

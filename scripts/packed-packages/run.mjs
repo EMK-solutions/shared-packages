@@ -14,17 +14,17 @@ import { parseArgs } from "node:util";
 import { missingClasses } from "./missing-classes.mjs";
 import { packageErrors } from "./package-errors.mjs";
 
-const PACKAGES = ["ui-kit", "auth", "app-nav", "accounts"];
+const PACKAGES = ["ui-kit", "auth", "app-nav", "accounts", "billing"];
 const APPS = ["logic", "vite", "next"];
-const TEXTS = ["Google", "GitHub", "Send code", "Start page", "Website", "Browse all", "Main product", "Account"];
+const TEXTS = ["Google", "GitHub", "Send code", "Start page", "Website", "Browse all", "Main product", "Account", "Credits left"];
 /** Stored by an earlier visit. Both apps read it before the first render. */
 const PANEL_COOKIE = "packed_sidebar_layout=icon";
 const PANEL_WITH_STORED_LAYOUT = 'data-layout="icon"';
 /** Classes of a menu, a sheet and a tooltip. They are closed, so the HTML does not have them. */
 const CLOSED_PARTS = '<i class="data-[state=open]:animate-in data-[state=open]:slide-in-from-left fade-in-0 bg-popover bg-black/80">';
-/** The app `logic` has a migration of 2099-12-31 23:59:59, so the copy gets the next second. */
+/** The app `logic` has a migration of 2099-12-31 23:59:59, so each copy gets the next second. */
 const EXISTING_MIGRATION = "20991231235959_first.sql";
-const COPIED_MIGRATION = "21000101000000_emk_accounts_0001_accounts.sql";
+const COPIED_MIGRATIONS = ["21000101000000_emk_accounts_0001_accounts.sql", "21000101000001_emk_billing_0001_billing.sql"];
 const FOLDER_PREFIX = "emk-packed-packages-";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -97,14 +97,18 @@ function checkPackages() {
   if (errors.length > 0) fail(errors.join("\n"));
 }
 
-/** The command as an app runs it: from the installed package, on the migrations of the app. */
-function checkAccountsCommand() {
+/**
+ * The commands as an app runs them: from the installed packages, on the migrations of the app. The SQL of billing needs
+ * the tables of accounts, so it comes second, and each check passes beside the copy of the other package.
+ */
+function checkSqlCommands() {
   const app = inFolder("logic");
-  pnpm(["exec", "emk-accounts", "copy"], app);
-  pnpm(["exec", "emk-accounts", "check"], app);
+  const commands = ["emk-accounts", "emk-billing"];
+  for (const command of commands) pnpm(["exec", command, "copy"], app);
+  for (const command of commands) pnpm(["exec", command, "check"], app);
   const migrations = readdirSync(path.join(app, "supabase/migrations")).sort();
-  if (migrations.join() !== [EXISTING_MIGRATION, COPIED_MIGRATION].join()) {
-    fail(`After "emk-accounts copy", the migrations are: ${migrations.join(", ")}`);
+  if (migrations.join() !== [EXISTING_MIGRATION, ...COPIED_MIGRATIONS].join()) {
+    fail(`After both "copy" commands, the migrations are: ${migrations.join(", ")}`);
   }
 }
 
@@ -143,7 +147,7 @@ function runAll() {
   for (const app of APPS) timed(`install ${app}`, () => install(app));
   timed("package files", checkPackages);
   timed("logic without ui-kit", () => node(["check.mjs"], inFolder("logic")));
-  timed("accounts command", checkAccountsCommand);
+  timed("SQL commands", checkSqlCommands);
   timed("vite", checkVite);
   timed("next", checkNext);
 }

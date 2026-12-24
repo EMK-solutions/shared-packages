@@ -42,6 +42,7 @@ const errors = releaseErrors({
     auth: versionOf("auth"),
     "app-nav": versionOf("app-nav"),
     accounts: versionOf("accounts"),
+    billing: versionOf("billing"),
   },
   changelog,
   tags: git(["tag", "--list"]).stdout.split(/\r?\n/).filter(Boolean),

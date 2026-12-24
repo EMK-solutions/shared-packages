@@ -4,6 +4,23 @@ Usage and limits for apps with [Supabase](https://supabase.com/docs) and [`@emk/
 
 The package knows no price, no plan and no payment.
 
+## Install
+
+```bash
+pnpm add \
+  https://github.com/EMK-solutions/shared-packages/releases/download/accounts-v0.1.0/emk-accounts-0.1.0.tgz \
+  https://github.com/EMK-solutions/shared-packages/releases/download/billing-v0.1.0/emk-billing-0.1.0.tgz
+```
+
+`@emk/accounts` brings the tables of the organizations, which the SQL needs. The code of the two packages does not depend on each other. An app that shows the panel also installs `react` 19 and `use-intl` 4. They are optional peers, so a server needs neither.
+
+Then:
+
+1. [Copy the SQL](#copy-the-sql) of both packages, `accounts` first.
+2. Set the allowance in a migration of your own, after both copies.
+3. Call the [server functions](#life-cycle-of-an-operation) around each paid request.
+4. [Show the usage](#show-the-usage).
+
 | Import | Holds |
 |---|---|
 | `@emk/billing/core/credits` | `microsFromUsd` and `creditsForCost` |
@@ -11,7 +28,6 @@ The package knows no price, no plan and no payment.
 | `@emk/billing/server/operations` | `reserveUsage`, `settleUsage` and `releaseUsage`, for a server with the service role |
 | `@emk/billing/server/read-summary` | `readUsageSummary`, with the client of the signed-in person |
 | `@emk/billing/server/billing-client` | The types `BillingClient` and `BillingFailure` |
-
 | `@emk/billing/ui/usage-panel` | `UsagePanel`: the credits of an organization this month |
 | `@emk/billing/ui/usage-notice` | `UsageNotice`: one line when few credits or none are left |
 | `@emk/billing/messages` | `usageMessagesFor(locale)`, the texts of both in English and French |
@@ -39,7 +55,7 @@ pnpm exec emk-accounts copy
 pnpm exec emk-billing copy
 ```
 
-`emk-billing check` finds a copy that is missing or changed. Both commands work as [described for `@emk/accounts`](../accounts/README.md#copy-the-sql).
+`emk-billing check` finds a copy that is missing or changed. Add it to the lint script of the app, beside `emk-accounts check`. Both commands work as [described for `@emk/accounts`](../accounts/README.md#copy-the-sql).
 
 Then set the allowance for every organization in a migration of your own. Without it, no operation can be reserved or booked:
 

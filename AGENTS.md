@@ -12,7 +12,7 @@ A pnpm workspace with packages that several apps install from GitHub releases:
 | `packages/auth` (`@emk/auth`) | Sign-in with Supabase: the logic and the forms | `@emk/ui-kit`, only for the forms. An optional peer |
 | `packages/app-nav` (`@emk/app-nav`) | The left navigation panel and the frame around a page | `@emk/ui-kit`, a peer |
 | `packages/accounts` (`@emk/accounts`) | The roles of organizations and workspaces and their rules, the SQL of the account tables, and a command that copies it into an app. No React | nothing from here |
-| `packages/billing` (`@emk/billing`) | Usage and limits of an organization: credits, a monthly allowance, prepaid credits and a ledger, as SQL, and a command that copies it into an app | nothing from here. Its SQL needs the tables of `accounts` |
+| `packages/billing` (`@emk/billing`) | Usage and limits of an organization: credits, a monthly allowance, prepaid credits and a ledger, as SQL with a command that copies it into an app, the server functions, and a panel | nothing from here. Its SQL needs the tables of `accounts` |
 | `packages/sql-tools` (`@emk/sql-tools`) | The command and the test helpers of the packages with SQL. Not released, copied into the packages that use it | nothing from here |
 
 `ui-kit` and `sql-tools` import no other package from here. `accounts` and `billing` import `sql-tools`, only in `cli/` and in tests. `auth` and `app-nav` do not import each other, and no package imports `accounts` or `billing`. Each package except `sql-tools` has its own version, changelog and release.
@@ -74,9 +74,9 @@ Inside this repository, the packages use the TypeScript source. Apps get built f
 `pnpm test:packages` checks what an app gets. It installs the package files in three empty apps in the system temp folder and checks:
 
 - The package files are complete: JavaScript and types for every module, the SQL files byte by byte, `"use client"` kept, no tests and no source files.
-- The sign-in logic and the account roles load in plain Node without `@emk/ui-kit`.
-- The installed command `emk-accounts` copies its SQL into the migrations of an app, and `emk-accounts check` accepts the copy.
-- A Vite app and a Next.js app build with the panel and the log-in card in it, and every class of the page has a rule in the CSS. The first HTML shows the panel in the layout that a cookie holds. In Next.js, a server component reads it.
+- The sign-in logic, the account roles and the server functions of `billing` load in plain Node without `@emk/ui-kit`.
+- The installed commands `emk-accounts` and `emk-billing` copy their SQL into the migrations of an app, one after the other, and both `check` commands accept the copies.
+- A Vite app and a Next.js app build with the panel, the log-in card and the usage of `billing` in it, and every class of the page has a rule in the CSS. The first HTML shows the panel in the layout that a cookie holds. In Next.js, a server component reads it.
 
 It takes about a minute and needs the network. The empty apps have no lockfile, so a new release of Next.js or Vite can break it without a change here. The folder is deleted at the end. It stays after a failure or with `--keep`, and the command prints its path. `--out <folder>` copies the tested package files there. `--from <folder>` tests package files that are already packed.
 
@@ -93,6 +93,7 @@ An app can use a change before its release. It gets the same files as a release 
      "@emk/auth": file:<folder>/emk-auth-<version>.tgz
      "@emk/app-nav": file:<folder>/emk-app-nav-<version>.tgz
      "@emk/accounts": file:<folder>/emk-accounts-<version>.tgz
+     "@emk/billing": file:<folder>/emk-billing-<version>.tgz
    ```
 
 3. Take the `overrides` out again and run `pnpm install` before you commit in the app.
@@ -103,17 +104,17 @@ Do not use `pnpm link`. The app would then have two copies of `react` and `use-i
 
 - Below 1.0, a breaking change raises the middle number, everything else the last one.
 - A renamed or removed theme token, entry point, text key or config field is a breaking change.
-- `auth` and `app-nav` ask for the version of `ui-kit` in this repository: `workspace:^` becomes, for example, `^0.1.1`, which excludes 0.2.0. So a breaking release of `ui-kit` needs a release of both after it. `accounts` needs no other package from here.
+- `auth` and `app-nav` ask for the version of `ui-kit` in this repository: `workspace:^` becomes, for example, `^0.1.1`, which excludes 0.2.0. So a breaking release of `ui-kit` needs a release of both after it. `accounts` and `billing` need no other package from here. The SQL of `billing` needs the tables of `accounts` in the database.
 
 ## Release a version
 
 1. In the pull request of the change, raise the version in the `package.json` of the package, and add a section `## <version>` at the top of its `CHANGELOG.md`.
 2. Merge it.
-3. Tag the merge commit on `main` and push the tag. Release `ui-kit` first and check it before you tag `auth` or `app-nav`. `accounts` waits for none of them.
+3. Tag the merge commit on `main` and push the tag. Release `ui-kit` first and check it before you tag `auth` or `app-nav`. `accounts` and `billing` wait for none of them.
 
    ```bash
    git switch main && git pull
-   git tag ui-kit-v0.1.0        # or auth-v0.1.0, app-nav-v0.1.0, accounts-v0.1.0
+   git tag ui-kit-v0.1.0        # or auth-v0.1.0, app-nav-v0.1.0, accounts-v0.1.0, billing-v0.1.0
    git push origin ui-kit-v0.1.0
    ```
 
