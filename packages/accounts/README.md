@@ -2,7 +2,20 @@
 
 Organizations and workspaces for apps with [Supabase](https://supabase.com/docs): the roles of their members, what each role may do, and the SQL of the tables. It has no React and no Supabase client, so the roles work in a browser, on a server and in a script.
 
-There is no release yet.
+## Install
+
+```bash
+pnpm add https://github.com/EMK-solutions/shared-packages/releases/download/accounts-v0.1.0/emk-accounts-0.1.0.tgz
+```
+
+It has no dependencies and no peers.
+
+| Import | Holds |
+|---|---|
+| `@emk/accounts/core/roles` | The roles, their types, and the checks `isOrganizationRole` and `isWorkspaceRole` |
+| `@emk/accounts/core/account-access` | `accountAccessFromRoles` and the rules below |
+
+The SQL comes through the command `emk-accounts`. See [Copy the SQL](#copy-the-sql).
 
 ## Roles
 
@@ -32,7 +45,7 @@ canManageWorkspace(access); // true
 
 ## Copy the SQL
 
-The package has the SQL of the account tables as numbered files. The command `emk-accounts` copies them into the migrations of an app that uses the Supabase CLI. Install the package file of a [release](https://github.com/EMK-solutions/shared-packages/releases) in the app, then run this in the folder that holds `supabase/`:
+The package has the SQL of the account tables as numbered files. The command `emk-accounts` copies them into the migrations of an app that uses the Supabase CLI. Run this in the folder that holds `supabase/`:
 
 ```bash
 pnpm exec emk-accounts copy

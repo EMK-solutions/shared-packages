@@ -37,7 +37,12 @@ const release = parseTag(tag);
 const changelog = release ? read("packages", release.name, "CHANGELOG.md") : "";
 const errors = releaseErrors({
   tag,
-  versions: { "ui-kit": versionOf("ui-kit"), auth: versionOf("auth"), "app-nav": versionOf("app-nav") },
+  versions: {
+    "ui-kit": versionOf("ui-kit"),
+    auth: versionOf("auth"),
+    "app-nav": versionOf("app-nav"),
+    accounts: versionOf("accounts"),
+  },
   changelog,
   tags: git(["tag", "--list"]).stdout.split(/\r?\n/).filter(Boolean),
   onMain: isOnMain(),

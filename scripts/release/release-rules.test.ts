@@ -20,27 +20,37 @@ First release
 
 const UI_KIT_RELEASE = {
   tag: "ui-kit-v0.1.0",
-  versions: { "ui-kit": "0.1.0", auth: "0.2.0", "app-nav": "0.2.0" },
+  versions: { "ui-kit": "0.1.0", auth: "0.2.0", "app-nav": "0.2.0", accounts: "0.1.0" },
   changelog: CHANGELOG,
   tags: ["ui-kit-v0.1.0"],
   onMain: true,
 };
 const AUTH_RELEASE = { ...UI_KIT_RELEASE, tag: "auth-v0.2.0", tags: ["ui-kit-v0.1.0", "auth-v0.2.0"] };
 const APP_NAV_RELEASE = { ...UI_KIT_RELEASE, tag: "app-nav-v0.2.0", tags: ["ui-kit-v0.1.0", "app-nav-v0.2.0"] };
+const ACCOUNTS_RELEASE = { ...UI_KIT_RELEASE, tag: "accounts-v0.1.0", tags: ["accounts-v0.1.0"] };
 
 describe("parseTag", () => {
   it("reads the package and the version", () => {
     expect(parseTag("ui-kit-v0.1.0")).toEqual({ name: "ui-kit", version: "0.1.0" });
     expect(parseTag("auth-v1.20.3")).toEqual({ name: "auth", version: "1.20.3" });
     expect(parseTag("app-nav-v0.1.0")).toEqual({ name: "app-nav", version: "0.1.0" });
+    expect(parseTag("accounts-v0.1.0")).toEqual({ name: "accounts", version: "0.1.0" });
   });
 
-  it.each(["v0.1.0", "auth-0.1.0", "auth-v0.1", "auth-v0.1.0-x", "workflow-ui-v0.1.0", "auth-v0.1.00", "auth-v0.1.0\n", ""])(
-    "refuses %j",
-    (tag) => {
-      expect(parseTag(tag)).toBeNull();
-    },
-  );
+  it.each([
+    "v0.1.0",
+    "auth-0.1.0",
+    "auth-v0.1",
+    "auth-v0.1.0-x",
+    "workflow-ui-v0.1.0",
+    "auth-v0.1.00",
+    "auth-v0.1.0\n",
+    "accounts-v0.1",
+    "account-v0.1.0",
+    "",
+  ])("refuses %j", (tag) => {
+    expect(parseTag(tag)).toBeNull();
+  });
 });
 
 describe("releaseAddress", () => {
@@ -57,6 +67,7 @@ describe("installCommand", () => {
   it("names the release", () => {
     expect(installCommand({ name: "ui-kit", version: "0.1.0" }, "0.1.0")).toBe(`pnpm add ${DOWNLOADS}/ui-kit-v0.1.0/emk-ui-kit-0.1.0.tgz`);
     expect(installCommand({ name: "auth", version: "0.2.0" }, "0.1.0")).toBe(`pnpm add ${DOWNLOADS}/auth-v0.2.0/emk-auth-0.2.0.tgz`);
+    expect(installCommand({ name: "accounts", version: "0.1.0" }, "0.1.1")).toBe(`pnpm add ${DOWNLOADS}/accounts-v0.1.0/emk-accounts-0.1.0.tgz`);
   });
 
   it("names ui-kit too for app-nav", () => {
@@ -94,9 +105,13 @@ describe("releaseErrors", () => {
     expect(releaseErrors(APP_NAV_RELEASE)).toEqual([]);
   });
 
+  it("accepts accounts without a tag of ui-kit", () => {
+    expect(releaseErrors(ACCOUNTS_RELEASE)).toEqual([]);
+  });
+
   it("reports only the tag when it is unknown", () => {
     expect(releaseErrors({ ...AUTH_RELEASE, tag: "v0.2.0", onMain: false })).toEqual([
-      "v0.2.0 is no release tag. Use ui-kit-v<x.y.z>, auth-v<x.y.z> or app-nav-v<x.y.z>.",
+      "v0.2.0 is no release tag. Use ui-kit-v<x.y.z>, auth-v<x.y.z>, app-nav-v<x.y.z> or accounts-v<x.y.z>.",
     ]);
   });
 

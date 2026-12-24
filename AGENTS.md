@@ -4,16 +4,16 @@ The rules of this repository, for every developer and every AI agent. Each packa
 
 ## What this is
 
-A pnpm workspace with React packages that several apps install from GitHub releases:
+A pnpm workspace with packages that several apps install from GitHub releases:
 
 | Package | Holds | Needs |
 |---|---|---|
 | `packages/ui-kit` (`@emk/ui-kit`) | Base controls such as `Button`, `DropdownMenu` and `Sheet`, `cn`, the theme | nothing from here |
 | `packages/auth` (`@emk/auth`) | Sign-in with Supabase: the logic and the forms | `@emk/ui-kit`, only for the forms. An optional peer |
 | `packages/app-nav` (`@emk/app-nav`) | The left navigation panel and the frame around a page | `@emk/ui-kit`, a peer |
-| `packages/accounts` (`@emk/accounts`) | The roles of organizations and workspaces and their rules. No React | nothing from here |
+| `packages/accounts` (`@emk/accounts`) | The roles of organizations and workspaces and their rules, the SQL of the account tables, and a command that copies it into an app. No React | nothing from here |
 
-`ui-kit` imports no other package from here, and `auth` and `app-nav` do not import each other. Each package has its own version, changelog and release.
+`ui-kit` and `accounts` import no other package from here. `auth` and `app-nav` do not import each other, and no package imports `accounts`. Each package has its own version, changelog and release.
 
 ## This repository is public
 
@@ -71,8 +71,9 @@ Inside this repository, the packages use the TypeScript source. Apps get built f
 
 `pnpm test:packages` checks what an app gets. It installs the package files in three empty apps in the system temp folder and checks:
 
-- The package files are complete: JavaScript and types for every module, `"use client"` kept, no tests and no source files.
-- The sign-in logic loads in plain Node without `@emk/ui-kit`.
+- The package files are complete: JavaScript and types for every module, the SQL files byte by byte, `"use client"` kept, no tests and no source files.
+- The sign-in logic and the account roles load in plain Node without `@emk/ui-kit`.
+- The installed command `emk-accounts` copies its SQL into the migrations of an app, and `emk-accounts check` accepts the copy.
 - A Vite app and a Next.js app build with the panel and the log-in card in it, and every class of the page has a rule in the CSS. The first HTML shows the panel in the layout that a cookie holds. In Next.js, a server component reads it.
 
 It takes about a minute and needs the network. The empty apps have no lockfile, so a new release of Next.js or Vite can break it without a change here. The folder is deleted at the end. It stays after a failure or with `--keep`, and the command prints its path. `--out <folder>` copies the tested package files there. `--from <folder>` tests package files that are already packed.
@@ -89,6 +90,7 @@ An app can use a change before its release. It gets the same files as a release 
      "@emk/ui-kit": file:<folder>/emk-ui-kit-<version>.tgz
      "@emk/auth": file:<folder>/emk-auth-<version>.tgz
      "@emk/app-nav": file:<folder>/emk-app-nav-<version>.tgz
+     "@emk/accounts": file:<folder>/emk-accounts-<version>.tgz
    ```
 
 3. Take the `overrides` out again and run `pnpm install` before you commit in the app.
@@ -99,17 +101,17 @@ Do not use `pnpm link`. The app would then have two copies of `react` and `use-i
 
 - Below 1.0, a breaking change raises the middle number, everything else the last one.
 - A renamed or removed theme token, entry point, text key or config field is a breaking change.
-- `auth` and `app-nav` ask for the version of `ui-kit` in this repository: `workspace:^` becomes, for example, `^0.1.1`, which excludes 0.2.0. So a breaking release of `ui-kit` needs a release of both after it.
+- `auth` and `app-nav` ask for the version of `ui-kit` in this repository: `workspace:^` becomes, for example, `^0.1.1`, which excludes 0.2.0. So a breaking release of `ui-kit` needs a release of both after it. `accounts` needs no other package from here.
 
 ## Release a version
 
 1. In the pull request of the change, raise the version in the `package.json` of the package, and add a section `## <version>` at the top of its `CHANGELOG.md`.
 2. Merge it.
-3. Tag the merge commit on `main` and push the tag. Release `ui-kit` first and check it before you tag `auth` or `app-nav`.
+3. Tag the merge commit on `main` and push the tag. Release `ui-kit` first and check it before you tag `auth` or `app-nav`. `accounts` waits for none of them.
 
    ```bash
    git switch main && git pull
-   git tag ui-kit-v0.1.0        # or auth-v0.1.0, app-nav-v0.1.0
+   git tag ui-kit-v0.1.0        # or auth-v0.1.0, app-nav-v0.1.0, accounts-v0.1.0
    git push origin ui-kit-v0.1.0
    ```
 
@@ -117,7 +119,7 @@ Do not use `pnpm link`. The app would then have two copies of `react` and `use-i
 
 A failed run made no release: fix the cause on `main`, delete the tag, and tag again. A published release is never repaired or replaced: apps store its checksum. Make a new version.
 
-`scripts/release/release-rules.mjs` holds the checks of a tag. A release has three jobs. `pack` makes the package file, with the packages of the lockfile only. `test` tries it in the empty apps, which have no lockfile, so nothing from that job reaches the release. `release` may write to the repository, so it runs no code from it.
+`scripts/release/release-rules.mjs` holds the checks of a tag. A release has three jobs. `pack` compares the SQL with the earlier releases and makes the package file, with the packages of the lockfile only. `test` runs the database tests and tries the file in the empty apps, which have no lockfile, so nothing from that job reaches the release. `release` may write to the repository, so it runs no code from it.
 
 ## GitHub Actions
 

@@ -40,5 +40,6 @@ The package ESLint config enforces rules 1 to 4.
 ```bash
 pnpm --filter @emk/accounts test
 pnpm --filter @emk/accounts typecheck
-pnpm test:db     # In the root folder. The database tests, see "Database tests" there
+pnpm test:db         # In the root folder. The database tests, see "Database tests" there
+pnpm test:packages   # In the root folder. Also tries the installed command and compares the packed SQL
 ```

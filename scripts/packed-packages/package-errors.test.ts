@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -73,6 +73,34 @@ describe("packageErrors", () => {
   it.each(["dist/core/a.test.js", "dist/ui/testing/render.js", "dist/core/a.ts", "core/a.ts", "dist/node_modules/x/index.js"])("finds %s in the package", (file) => {
     write({ [`installed/${file}`]: "" });
     expect(errors()).toEqual([`${file} does not belong in the package`]);
+  });
+
+  describe("with SQL files", () => {
+    beforeEach(() => {
+      write({ "source/sql/0001_a.sql": "select 1;\n", "installed/dist/sql/0001_a.sql": "select 1;\n" });
+    });
+
+    it("accepts equal files", () => {
+      expect(errors()).toEqual([]);
+    });
+
+    it("finds a missing file", () => {
+      write({ "source/sql/0002_b.sql": "select 2;\n" });
+      expect(errors()).toEqual(["dist/sql/0002_b.sql is missing"]);
+    });
+
+    it.each([
+      ["another text", "select 2;\n"],
+      ["Windows line ends", "select 1;\r\n"],
+    ])("finds a file with %s", (_name, content) => {
+      write({ "installed/dist/sql/0001_a.sql": content });
+      expect(errors()).toEqual(["dist/sql/0001_a.sql differs from sql/0001_a.sql"]);
+    });
+  });
+
+  it("accepts a package without SQL files", () => {
+    expect(existsSync(path.join(root, "source/sql"))).toBe(false);
+    expect(errors()).toEqual([]);
   });
 
   it.each(["dependencies", "peerDependencies"])("finds a workspace range in %s", (field) => {

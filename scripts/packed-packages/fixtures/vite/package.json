@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@emk/accounts": "file:../tarballs/accounts.tgz",
     "@emk/app-nav": "file:../tarballs/app-nav.tgz",
     "@emk/auth": "file:../tarballs/auth.tgz",
     "@emk/ui-kit": "file:../tarballs/ui-kit.tgz",
