@@ -13,6 +13,8 @@
   },
   "sideEffects": false,
   "exports": {
+    "./cli/*": "./cli/*.ts",
+    "./cli/*.test": null,
     "./core/*": "./core/*.ts",
     "./core/*.test": null,
     "./package.json": "./package.json"
@@ -42,6 +44,10 @@
   },
   "publishConfig": {
     "exports": {
+      "./cli/*": {
+        "types": "./dist/cli/*.d.ts",
+        "default": "./dist/cli/*.js"
+      },
       "./core/*": {
         "types": "./dist/core/*.d.ts",
         "default": "./dist/core/*.js"

@@ -6,6 +6,7 @@ The organizations, workspaces and roles that several apps share.
 
 ```
 core/       # The roles (roles.ts) and what each may do (account-access.ts)
+cli/        # The command emk-accounts, which copies the SQL into an app and checks the copies
 sql/        # The released SQL. The build copies it to dist/sql/
 ```
 
