@@ -2,7 +2,7 @@ import config from "../../eslint.base.mjs";
 
 const anyWorkspacePackage = {
   regex: "^@emk/",
-  message: "accounts imports no other workspace package. Import this package's own files by relative path.",
+  message: "Only cli/ and __tests__/ import another workspace package, @emk/sql-tools. Import this package's own files by relative path.",
 };
 const hostFrameworks = {
   regex: "^(@/|@repo/|(react|react-dom|next|next-intl|react-router|react-router-dom|@tanstack/react-router|@tanstack/router-core)(/|$))",
@@ -46,15 +46,18 @@ const eslintConfig = [
   restrictImports(["**/*.{ts,tsx}"], [...everywhere, outsidePackage(FOLDERS)]),
   restrictImports(["core/**/*.{ts,tsx}"], [anyPackage, outsideFolder]),
   restrictImports(["core/**/*.test.{ts,tsx}"], [packagesExcept("vitest$", "Tests in core/ import only vitest."), outsideFolder]),
-  restrictImports(["cli/**/*.{ts,tsx}"], [packagesExcept("node:", "cli/ imports only node: modules."), outsideFolder]),
+  restrictImports(["cli/**/*.{ts,tsx}"], [packagesExcept("node:|@emk/sql-tools/cli/", "cli/ imports only node: modules and the command of @emk/sql-tools."), outsideFolder]),
   restrictImports(
     ["cli/**/*.test.{ts,tsx}"],
-    [packagesExcept("node:|vitest$", "Tests in cli/ import only node: modules and vitest."), outsideFolder],
+    [packagesExcept("node:|@emk/sql-tools/cli/|vitest$", "Tests in cli/ import only node: modules, the command of @emk/sql-tools and vitest."), outsideFolder],
   ),
   restrictImports(
     ["__tests__/**/*.{ts,tsx}"],
     [
-      packagesExcept("node:|(pg|vitest)(/|$)", "Database tests import only pg, vitest and node: modules."),
+      packagesExcept(
+        "node:|@emk/sql-tools/testing/|(pg|vitest)(/|$)",
+        "Database tests import only pg, vitest, node: modules and the test helpers of @emk/sql-tools.",
+      ),
       outsidePackage([...FOLDERS, "database", "testing"]),
     ],
   ),

@@ -1,0 +1,14 @@
+{
+  "used": "Monthly credits used: {used} of {total}",
+  "bar": "Monthly credits used",
+  "left": "Credits left",
+  "reserved": "Reserved for work in progress",
+  "prepaid": "Prepaid credits left",
+  "prepaidExpires": "The next prepaid credits expire on {date}.",
+  "resets": "New monthly credits come on {date}.",
+  "near": "Few credits are left this month.",
+  "reachedStop": "The credits are used up. New ones come on {date}.",
+  "reachedWarn": "The credits of this month are used up. Everything keeps working.",
+  "usedUpStop": "The credits are used up.",
+  "usedUpWarn": "The credits are used up. Everything keeps working."
+}

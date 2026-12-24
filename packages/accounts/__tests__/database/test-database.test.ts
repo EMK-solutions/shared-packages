@@ -7,7 +7,7 @@ import {
   errorCode,
   grantNewObjectsAutomatically,
   type TestDatabase,
-} from "../testing/test-database";
+} from "@emk/sql-tools/testing/test-database";
 
 const INSUFFICIENT_PRIVILEGE = "42501";
 const UNDEFINED_TABLE = "42P01";

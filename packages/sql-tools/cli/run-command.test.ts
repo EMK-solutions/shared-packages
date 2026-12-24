@@ -1,29 +1,38 @@
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCommand } from "./run-command";
-
-vi.mock("./released-files", () => ({
-  readReleasedFiles: () => [{ number: "0001", name: "0001_accounts.sql", content: "-- one\nselect 1;\n" }],
-}));
 
 const COPY = "20270104101500_emk_accounts_0001_accounts.sql";
 
+let sqlFolder: string;
 let cwd: string;
 let migrations: string;
 
 beforeEach(() => {
+  sqlFolder = mkdtempSync(join(tmpdir(), "released-sql-"));
+  writeFileSync(join(sqlFolder, "0001_accounts.sql"), "-- one\nselect 1;\n");
   cwd = mkdtempSync(join(tmpdir(), "run-command-"));
   migrations = join(cwd, "supabase", "migrations");
   mkdirSync(migrations, { recursive: true });
 });
-afterEach(() => rmSync(cwd, { recursive: true, force: true }));
+afterEach(() => {
+  for (const folder of [sqlFolder, cwd]) rmSync(folder, { recursive: true, force: true });
+});
 
-function run(...args: string[]): { code: number; log: string; error: string } {
+interface Result {
+  code: number;
+  log: string;
+  error: string;
+}
+
+const run = (...args: string[]): Result => runAs("accounts", ...args);
+
+function runAs(name: string, ...args: string[]): Result {
   const log: string[] = [];
   const error: string[] = [];
-  const code = runCommand(args, {
+  const code = runCommand({ name, sqlFolder }, args, {
     cwd,
     now: new Date("2027-01-04T10:15:00Z"),
     log: (line) => log.push(line),
@@ -104,4 +113,18 @@ it.each([[[]], [["remove"]], [["copy", "check"]], [["copy", "--force"]], [["copy
 
 it("prints the usage for --help", () => {
   expect(run("--help")).toMatchObject({ code: 0, log: expect.stringContaining("Usage: emk-accounts"), error: "" });
+});
+
+it("uses the name of the package in every text and in the copies", () => {
+  expect(runAs("billing", "--help").log).toContain("Usage: emk-billing");
+  expect(runAs("billing", "--help").log).toContain("the SQL files of @emk/billing");
+  expect(runAs("billing", "check").error).toContain('Run "emk-billing copy".');
+  expect(runAs("billing", "copy").log).toBe("Copied 20270104101500_emk_billing_0001_accounts.sql");
+  expect(runAs("billing", "copy").log).toContain("every SQL file of @emk/billing");
+  expect(runAs("billing", "check").log).toContain("The SQL files of @emk/billing are complete");
+  expect(run("check").error).toContain('Run "emk-accounts copy".');
+});
+
+it("refuses a package name with another character", () => {
+  expect(runAs("a.b", "copy")).toMatchObject({ code: 1, log: "", error: expect.stringContaining('"a.b" is not a valid package name') });
 });

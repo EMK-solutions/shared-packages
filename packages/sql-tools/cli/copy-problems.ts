@@ -52,17 +52,17 @@ export function findCopyProblems(released: readonly ReleasedFile[], copies: read
   return [...missing, ...copies.flatMap((copy) => problemsOfCopy(copy, releasedByName.get(copy.name), copies))];
 }
 
-/** The problem and what to do about it, for a person. */
-export function describeCopyProblem({ kind, file, line }: CopyProblem): string {
+/** The problem and what to do about it, for a person. `name` is the name of the package, for example "accounts". */
+export function describeCopyProblem({ kind, file, line }: CopyProblem, name: string): string {
   switch (kind) {
     case "missing":
-      return `${file} has no copy in this folder. Run "emk-accounts copy".`;
+      return `${file} has no copy in this folder. Run "emk-${name} copy".`;
     case "edited":
       return `${file} differs from the released file in line ${line}. Restore the file. For a change, write a migration of your own.`;
     case "repeated":
       return `${file} is a second copy of the same released file. Delete the copy that is not applied yet.`;
     case "unknown":
-      return `${file} is not in this version of @emk/accounts. Install the version that has it.`;
+      return `${file} is not in this version of @emk/${name}. Install the version that has it.`;
     case "out-of-order":
       return `${file} does not run after the copies with a lower number. Correct the time in the name of the copy that is not applied yet.`;
   }

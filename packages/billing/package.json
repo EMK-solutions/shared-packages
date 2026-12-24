@@ -1,0 +1,115 @@
+{
+  "name": "@emk/billing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared usage and limits: credits, a monthly allowance, prepaid credits and a ledger of paid operations for organizations, as SQL for Supabase, with server functions and a panel. Knows no price and no plan.",
+  "license": "MIT",
+  "homepage": "https://github.com/EMK-solutions/shared-packages/tree/main/packages/billing#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EMK-solutions/shared-packages.git",
+    "directory": "packages/billing"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    "./cli/*": "./cli/*.ts",
+    "./cli/*.test": null,
+    "./core/*": "./core/*.ts",
+    "./core/*.test": null,
+    "./messages": "./messages/index.ts",
+    "./messages/*": "./messages/*.ts",
+    "./messages/*.test": null,
+    "./server/*": "./server/*.ts",
+    "./server/*.test": null,
+    "./styles.css": "./styles.css",
+    "./ui/testing/render-usage": "./ui/testing/render-usage.tsx",
+    "./ui/usage-date": "./ui/usage-date.ts",
+    "./ui/usage-notice": "./ui/usage-notice.tsx",
+    "./ui/usage-panel": "./ui/usage-panel.tsx",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "emk-billing": "./dist/cli/emk-billing.js"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "prepack": "tsdown",
+    "test": "vitest run",
+    "test:db": "vitest run --config __tests__/testing/vitest.config.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "use-intl": "^4.16.2"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "use-intl": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@emk/sql-tools": "workspace:*",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^20",
+    "@types/pg": "^8",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "eslint": "^9",
+    "jsdom": "^26.1.0",
+    "pg": "^8.23.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tsdown": "^0.23.11",
+    "typescript": "^5",
+    "use-intl": "^4.16.2",
+    "vitest": "^4.1.0"
+  },
+  "publishConfig": {
+    "exports": {
+      "./cli/*": {
+        "types": "./dist/cli/*.d.ts",
+        "default": "./dist/cli/*.js"
+      },
+      "./core/*": {
+        "types": "./dist/core/*.d.ts",
+        "default": "./dist/core/*.js"
+      },
+      "./messages": {
+        "types": "./dist/messages/index.d.ts",
+        "default": "./dist/messages/index.js"
+      },
+      "./messages/*": {
+        "types": "./dist/messages/*.d.ts",
+        "default": "./dist/messages/*.js"
+      },
+      "./server/*": {
+        "types": "./dist/server/*.d.ts",
+        "default": "./dist/server/*.js"
+      },
+      "./styles.css": "./dist/styles.css",
+      "./ui/usage-date": {
+        "types": "./dist/ui/usage-date.d.ts",
+        "default": "./dist/ui/usage-date.js"
+      },
+      "./ui/usage-notice": {
+        "types": "./dist/ui/usage-notice.d.ts",
+        "default": "./dist/ui/usage-notice.js"
+      },
+      "./ui/usage-panel": {
+        "types": "./dist/ui/usage-panel.d.ts",
+        "default": "./dist/ui/usage-panel.js"
+      },
+      "./package.json": "./package.json"
+    }
+  }
+}

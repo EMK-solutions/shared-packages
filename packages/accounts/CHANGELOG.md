@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The internal files under `cli/` are no longer exported. Only `cli/emk-accounts` is left, for the command
+
 ## 0.1.0
 
 First release

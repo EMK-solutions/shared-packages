@@ -1,7 +1,7 @@
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createExistingTables, installAccounts } from "../testing/install";
-import { actingAs, createTestDatabase, createUser, grantNewObjectsAutomatically, type TestDatabase } from "../testing/test-database";
+import { actingAs, createTestDatabase, createUser, grantNewObjectsAutomatically, type TestDatabase } from "@emk/sql-tools/testing/test-database";
 
 const INSUFFICIENT_PRIVILEGE = "42501";
 const TABLES = ["tenants", "tenant_members", "workspaces", "workspace_members"];

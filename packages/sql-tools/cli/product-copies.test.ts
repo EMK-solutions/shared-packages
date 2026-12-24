@@ -24,7 +24,7 @@ it("reads only the copies, with any time in front", () => {
     "20270101000000_emk_accounts_notes.sql",
     "20270101000000_emk_accounts_0001_accounts.sql.bak",
   );
-  expect(readProductCopies(dir)).toEqual([
+  expect(readProductCopies(dir, "accounts")).toEqual([
     { file: "00003_emk_accounts_0002_more.sql", version: "00003", name: "0002_more.sql", content: "select 1;\n" },
     {
       file: "20270104101500_emk_accounts_0001_accounts.sql",
@@ -33,6 +33,20 @@ it("reads only the copies, with any time in front", () => {
       content: "select 1;\n",
     },
   ]);
+});
+
+it("reads only the copies of the named package", () => {
+  const accounts = "20270104101500_emk_accounts_0001_accounts.sql";
+  const billing = "20270104101501_emk_billing_0001_billing.sql";
+  const longer = "20270104101502_emk_billing-more_0001_more.sql";
+  write(accounts, billing, longer);
+  expect(readProductCopies(dir, "accounts").map(({ file }) => file)).toEqual([accounts]);
+  expect(readProductCopies(dir, "billing").map(({ file }) => file)).toEqual([billing]);
+  expect(readProductCopies(dir, "billing-more").map(({ file }) => file)).toEqual([longer]);
+});
+
+it.each(["", "a.b", "accounts|billing", "a_b", "accounts2", "../accounts", "accounts\n"])("refuses the package name %j", (name) => {
+  expect(() => readProductCopies(dir, name)).toThrow("is not a valid package name");
 });
 
 it("reads the versions of all migrations", () => {

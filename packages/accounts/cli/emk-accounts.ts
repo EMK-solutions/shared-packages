@@ -1,7 +1,11 @@
 #!/usr/bin/env node
-import { runCommand } from "./run-command";
+import { fileURLToPath } from "node:url";
+import { runCommand } from "@emk/sql-tools/cli/run-command";
 
-process.exitCode = runCommand(process.argv.slice(2), {
+// The same path from the source file and from the built file in dist/.
+const sqlFolder = fileURLToPath(new URL("../sql", import.meta.url));
+
+process.exitCode = runCommand({ name: "accounts", sqlFolder }, process.argv.slice(2), {
   cwd: process.cwd(),
   now: new Date(),
   log: (line) => console.log(line),

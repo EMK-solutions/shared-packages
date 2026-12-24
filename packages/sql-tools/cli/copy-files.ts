@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describeCopyProblem, findCopyProblems } from "./copy-problems";
 import { nextVersions } from "./next-versions";
 import { migrationVersions, readProductCopies } from "./product-copies";
-import { readReleasedFiles, type ReleasedFile } from "./released-files";
+import type { ReleasedFile } from "./released-files";
 
 /** Throws when the folder does not exist: the command probably runs in the wrong place. */
 export function requireFolder(dir: string): void {
@@ -13,20 +13,23 @@ export function requireFolder(dir: string): void {
 }
 
 /**
- * Copies the released files that the folder does not have yet, and returns the new file names.
+ * Copies the released files of the package `name` that the folder does not have yet, and returns the new file names.
  * It never writes over a file. It throws, and copies nothing, when an existing copy has a problem.
  */
 export function copyReleasedFiles(options: {
   dir: string;
   now: Date;
-  released?: readonly ReleasedFile[];
+  name: string;
+  released: readonly ReleasedFile[];
 }): string[] {
-  const { dir, now, released = readReleasedFiles() } = options;
+  const { dir, now, name: packageName, released } = options;
   requireFolder(dir);
-  const copies = readProductCopies(dir);
+  const copies = readProductCopies(dir, packageName);
   const problems = findCopyProblems(released, copies);
 
-  const refused = problems.filter(({ kind }) => kind !== "missing").map(describeCopyProblem);
+  const refused = problems
+    .filter(({ kind }) => kind !== "missing")
+    .map((problem) => describeCopyProblem(problem, packageName));
   const missing = released.filter(({ name }) => problems.some(({ kind, file }) => kind === "missing" && file === name));
   for (const { name } of missing) {
     const later = copies.find((copy) => copy.name > name);
@@ -37,7 +40,7 @@ export function copyReleasedFiles(options: {
 
   const versions = nextVersions(migrationVersions(dir), missing.length, now);
   return missing.map(({ name, content }, index) => {
-    const file = `${versions[index]}_emk_accounts_${name}`;
+    const file = `${versions[index]}_emk_${packageName}_${name}`;
     writeFileSync(join(dir, file), content, { flag: "wx" });
     return file;
   });

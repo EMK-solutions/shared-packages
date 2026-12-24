@@ -9,7 +9,7 @@ import {
   errorCode,
   grantNewObjectsAutomatically,
   type TestDatabase,
-} from "../testing/test-database";
+} from "@emk/sql-tools/testing/test-database";
 
 const DUPLICATE_FUNCTION = "42723";
 const INSUFFICIENT_PRIVILEGE = "42501";

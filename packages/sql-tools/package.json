@@ -1,0 +1,27 @@
+{
+  "name": "@emk/sql-tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The command and the test helpers of the packages here that release SQL. Not released itself.",
+  "license": "MIT",
+  "exports": {
+    "./cli/*": "./cli/*.ts",
+    "./testing/*": "./testing/*.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/pg": "^8",
+    "eslint": "^9",
+    "typescript": "^5",
+    "vitest": "^4.1.0"
+  }
+}
