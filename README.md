@@ -1,18 +1,19 @@
 # Shared packages
 
-React packages that several apps share.
+Packages that several apps share.
 
 | Package | What it is |
 |---|---|
 | [`@emk/ui-kit`](./packages/ui-kit/README.md) | Base controls and a theme for Tailwind CSS 4 |
 | [`@emk/auth`](./packages/auth/README.md) | Sign-in with Supabase: Google, GitHub and a code by email. The logic and the forms |
 | [`@emk/app-nav`](./packages/app-nav/README.md) | The left navigation panel of an app and the frame around its pages |
+| [`@emk/accounts`](./packages/accounts/README.md) | Organizations and workspaces for Supabase: the roles with their rules, and the SQL of the tables. No React |
 
 They are not on npm. Each [release](https://github.com/EMK-solutions/shared-packages/releases) has the package file, and an app installs it by its address.
 
 ## Install
 
-`ui-kit` alone needs only its own address, `react` and `react-dom`. The log-in forms need all of these. For the panel, see [its own page](./packages/app-nav/README.md#install): it needs `ui-kit` 0.1.1.
+`ui-kit` alone needs only its own address, `react` and `react-dom`. The log-in forms need all of these. For the panel, see [its own page](./packages/app-nav/README.md#install): it needs `ui-kit` 0.1.1. `accounts` needs only [its own address](./packages/accounts/README.md#install).
 
 With pnpm:
 
@@ -34,7 +35,7 @@ npm install \
 
 A release never changes. Use pnpm 10.29.3 or later: older versions do not store the checksum of a file that is installed by address.
 
-The app brings the peers, so it has one copy of each:
+The app brings the peers, so it has one copy of each. `accounts` has none:
 
 | Peer | `@emk/ui-kit` | `@emk/auth` | `@emk/app-nav` |
 |---|---|---|---|
@@ -46,7 +47,7 @@ The app brings the peers, so it has one copy of each:
 
 ## Styles
 
-The packages need Tailwind CSS 4. Import the stylesheets of the packages that the app uses after Tailwind, in this order:
+`ui-kit`, `auth` and `app-nav` need Tailwind CSS 4. Import the stylesheets of the packages that the app uses after Tailwind, in this order:
 
 ```css
 @import "tailwindcss";

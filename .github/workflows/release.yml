@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: ["ui-kit-v*", "auth-v*", "app-nav-v*"]
+    tags: ["ui-kit-v*", "auth-v*", "app-nav-v*", "accounts-v*"]
 
 permissions: {}
 
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # All commits and tags, for the check of the tag.
+          # All commits and tags, for the checks of the tag and of the released SQL.
           fetch-depth: 0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -33,10 +33,11 @@ jobs:
           node-version: 24
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - run: node scripts/release/check-released-sql.mjs
       - run: node scripts/release/check-release.mjs "$TAG" --notes release/upload/notes.md
       - run: |
           mkdir -p release/packages
-          for name in ui-kit auth app-nav; do
+          for name in ui-kit auth app-nav accounts; do
             (cd "packages/$name" && pnpm pack --pack-destination "$GITHUB_WORKSPACE/release/packages")
           done
       # auth-v0.1.0 is the tag of emk-auth-0.1.0.tgz.
@@ -54,8 +55,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Tests the packed files in empty apps. Those have no lockfile, so new code from npm runs here. Nothing from this job
-  # goes into the release.
+  # Tests the SQL in a database, and the packed files in empty apps. The apps have no lockfile, so new code from npm runs
+  # here. Nothing from this job goes into the release.
   test:
     needs: pack
     runs-on: ubuntu-latest
@@ -75,6 +76,7 @@ jobs:
           name: packages
           path: release/packages
       - run: pnpm install --frozen-lockfile
+      - run: pnpm test:db
       - run: pnpm test:packages --from release/packages
 
   # May write, so it runs no code of the repository: no checkout and no install.

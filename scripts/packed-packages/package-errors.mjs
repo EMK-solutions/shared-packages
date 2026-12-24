@@ -40,6 +40,16 @@ function moduleErrors(sourceDir, installedDir) {
   });
 }
 
+/** Apps compare their copies of the SQL with these files, so also a changed line end is an error. */
+function sqlErrors(sourceDir, installedDir) {
+  if (!existsSync(join(sourceDir, "sql"))) return [];
+  return filesUnder(sourceDir, "sql/").flatMap((file) => {
+    const built = join(installedDir, "dist", file);
+    if (!existsSync(built)) return [`dist/${file} is missing`];
+    return readFileSync(join(sourceDir, file)).equals(readFileSync(built)) ? [] : [`dist/${file} differs from ${file}`];
+  });
+}
+
 function unwantedFiles(installedDir) {
   const files = [...filesUnder(installedDir), ...(existsSync(join(installedDir, "dist")) ? filesUnder(installedDir, "dist/") : [])];
   return files.filter((file) => TEST.test(file) || SOURCE.test(file) || BUNDLED.test(file)).map((file) => `${file} does not belong in the package`);
@@ -70,6 +80,7 @@ export function packageErrors(sourceDir, installedDir) {
   const pkg = JSON.parse(readFileSync(join(installedDir, "package.json"), "utf8"));
   return [
     ...moduleErrors(sourceDir, installedDir),
+    ...sqlErrors(sourceDir, installedDir),
     ...unwantedFiles(installedDir),
     ...workspaceRanges(pkg),
     ...exportErrors(pkg),

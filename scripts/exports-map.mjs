@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
-export const PACKAGES = ["packages/app-nav", "packages/auth", "packages/ui-kit"];
+export const PACKAGES = ["packages/accounts", "packages/app-nav", "packages/auth", "packages/ui-kit"];
 
 const SOURCE = /\.(ts|tsx)$/;
 const SKIPPED_DIRS = new Set(["node_modules", "__tests__", "dist"]);
