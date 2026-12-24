@@ -11,6 +11,7 @@ A pnpm workspace with React packages that several apps install from GitHub relea
 | `packages/ui-kit` (`@emk/ui-kit`) | Base controls such as `Button`, `DropdownMenu` and `Sheet`, `cn`, the theme | nothing from here |
 | `packages/auth` (`@emk/auth`) | Sign-in with Supabase: the logic and the forms | `@emk/ui-kit`, only for the forms. An optional peer |
 | `packages/app-nav` (`@emk/app-nav`) | The left navigation panel and the frame around a page | `@emk/ui-kit`, a peer |
+| `packages/accounts` (`@emk/accounts`) | The roles of organizations and workspaces and their rules. No React | nothing from here |
 
 `ui-kit` imports no other package from here, and `auth` and `app-nav` do not import each other. Each package has its own version, changelog and release.
 

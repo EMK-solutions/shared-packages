@@ -1,0 +1,52 @@
+{
+  "name": "@emk/accounts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared accounts: the roles of organizations and workspaces with their rules, and the SQL of the account tables for Supabase. Knows no framework.",
+  "license": "MIT",
+  "homepage": "https://github.com/EMK-solutions/shared-packages/tree/main/packages/accounts#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EMK-solutions/shared-packages.git",
+    "directory": "packages/accounts"
+  },
+  "sideEffects": false,
+  "exports": {
+    "./core/*": "./core/*.ts",
+    "./core/*.test": null,
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "emk-accounts": "./dist/cli/emk-accounts.js"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "prepack": "tsdown",
+    "test": "vitest run",
+    "test:db": "vitest run --config __tests__/testing/vitest.config.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/pg": "^8",
+    "eslint": "^9",
+    "pg": "^8.23.1",
+    "tsdown": "^0.23.11",
+    "typescript": "^5",
+    "vitest": "^4.1.0"
+  },
+  "publishConfig": {
+    "exports": {
+      "./core/*": {
+        "types": "./dist/core/*.d.ts",
+        "default": "./dist/core/*.js"
+      },
+      "./package.json": "./package.json"
+    }
+  }
+}
