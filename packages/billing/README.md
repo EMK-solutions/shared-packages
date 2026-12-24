@@ -97,13 +97,37 @@ A call that fails changes nothing.
 | Code | Meaning |
 |---|---|
 | `22023` | An amount is too large, or a time is not from 1 second to 1 day. In `settle_usage` and `record_usage` also negative or missing credits |
-| `23502` | A key, a feature or, in `reserve_usage`, the credits are missing |
+| `23502` | A key, a feature or a reason is missing. In `reserve_usage` and `grant_credits` also the credits |
 | `23503` | The organization or the person does not exist, or the workspace is not in the organization |
 | `23505` | `reserve_usage`: the key was used already |
-| `23514` | `reserve_usage`: the credits are 0 or less. `record_usage` and `settle_usage`: the cost is negative |
+| `23514` | `reserve_usage` and `grant_credits`: the credits are 0 or less. `record_usage` and `settle_usage`: the cost is negative |
 | `25001` | The transaction has another isolation level than `read committed` |
 | `55000` | `set_billing_defaults` was never called |
 | `P0002` | `settle_usage`: there is no reservation, for example because it was released |
+
+## Allowance, prepaid credits and months
+
+- **The month** is the calendar month in UTC, for every organization. An operation belongs to the month in which it was reserved, also when it ends after midnight.
+- **The allowance** starts anew each month. What is left does not carry over, and what was used above it is no debt.
+- **Prepaid credits** stay until they are used or expire. An operation uses the allowance of its month first, then the prepaid credits that expire first, and those without an end last. With the same end, the older ones go first.
+- **Prepaid credits that expire during an operation** can still pay for it, when they were valid at its reservation.
+- **A change of the allowance** works at once, and what was used this month still counts. With 2,000 used, a change from 3,000 to 5,000 leaves 3,000, and a change to 1,000 leaves 0.
+
+`set_billing_defaults` changes every organization without a value of its own. `set_billing_account` gives one organization its own values, and null means the default:
+
+```sql
+select public.set_billing_account('<organization>', 5000, null);
+```
+
+`grant_credits` adds prepaid credits, also by hand in the SQL editor. The values are the organization, a key, the credits, the end or null, and the reason:
+
+```sql
+select public.grant_credits('<organization>', 'support-2027-01-a', 1000, null, 'Lost work');
+```
+
+A key works once in an organization. A repeated call returns false and changes nothing, also with other values.
+
+A member reads the usage with `usage_summary`. It has one row: `on_limit`, `monthly_credits`, `used_credits`, `used_prepaid_credits`, `reserved_credits`, `prepaid_credits_left`, `credits_left`, `resets_at` and `prepaid_expires_at`, the next end of prepaid credits that are left. The guest of a workspace gets no row.
 
 ## Rules for a server
 
