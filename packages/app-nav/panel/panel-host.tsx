@@ -20,6 +20,8 @@ export type AppPanelLink = ComponentType<AppPanelLinkProps>;
 
 /** The panel's own texts. Names of sections and destinations come with the profile. */
 export interface AppPanelTexts {
+  /** Name of the navigation landmark, for screen readers. */
+  navigation: string;
   toggle: string;
   /** The button on the left edge that opens a hidden panel. */
   open: string;
@@ -36,6 +38,7 @@ export interface AppPanelTexts {
 }
 
 export const DEFAULT_APP_PANEL_TEXTS: AppPanelTexts = {
+  navigation: "Main navigation",
   toggle: "Toggle sidebar",
   open: "Open the panel",
   border: "Panel border",

@@ -25,6 +25,8 @@ const Sidebar = React.forwardRef<
     /** Name and description of the sheet on a narrow screen, for screen readers. */
     sheetTitle?: string;
     sheetDescription?: string;
+    /** Runs after the sheet has closed, to put the focus somewhere. */
+    onSheetCloseAutoFocus?: () => void;
   }
 >(
   (
@@ -34,6 +36,7 @@ const Sidebar = React.forwardRef<
       collapsible = "offcanvas",
       sheetTitle = "Sidebar",
       sheetDescription = "Displays the mobile sidebar.",
+      onSheetCloseAutoFocus,
       className,
       children,
       ...props
@@ -63,6 +66,7 @@ const Sidebar = React.forwardRef<
           <SheetContent
             data-sidebar="sidebar"
             data-mobile="true"
+            onCloseAutoFocus={onSheetCloseAutoFocus}
             className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
             style={
               {

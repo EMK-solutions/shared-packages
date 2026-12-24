@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import { ChevronDown, PanelLeft } from "lucide-react";
 import { Button } from "@emk/ui-kit/ui/button";
 import {
@@ -36,6 +36,8 @@ interface SidebarToggleProps {
   /** Extra classes for the chevron that opens the display mode menu. */
   menuButtonClassName?: string;
   className?: string;
+  /** The button that shows and hides the panel. */
+  buttonRef?: Ref<HTMLButtonElement>;
   /** Placed between the toggle and the chevron, e.g. the app name. */
   children?: ReactNode;
 }
@@ -45,6 +47,7 @@ export function SidebarToggle({
   showMenuButton = true,
   menuButtonClassName,
   className,
+  buttonRef,
   children,
 }: SidebarToggleProps): React.JSX.Element {
   const { texts } = usePanelHost();
@@ -76,6 +79,7 @@ export function SidebarToggle({
       >
         <div className="relative">
           <Button
+            ref={buttonRef}
             type="button"
             variant="ghost"
             size="icon"

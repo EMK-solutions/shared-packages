@@ -22,6 +22,7 @@ describe("ProfileSelector", () => {
       />,
     );
 
+    expect(screen.getByRole("group", { name: "Product" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Example" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Shop" }));
     expect(selectShop).toHaveBeenCalledOnce();

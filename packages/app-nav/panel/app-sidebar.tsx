@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { findActiveDestinationId } from "./app-panel-matching";
 import {
   Sidebar,
@@ -40,8 +40,8 @@ export function AppSidebar({
   sectionState,
 }: AppSidebarProps): React.JSX.Element {
   const { texts } = usePanelHost();
-  const { isMobile, toggleSidebar } = useSidebar();
-  const { layout, visible, iconExpanded, floatOverPage, applyBorder } = useSidebarStyle();
+  const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
+  const { panelRef, focusHeaderToggle, layout, visible, iconExpanded, floatOverPage, applyBorder } = useSidebarStyle();
   const overlay = visible && floatOverPage;
   const destinations = profileDestinations(profile);
   const activeDestinationId = findActiveDestinationId(
@@ -53,8 +53,14 @@ export function AppSidebar({
     })),
   );
 
+  // Covers the ways to another page that are not a destination, such as Browse all, a profile and the footer.
+  useEffect(() => setOpenMobile(false), [activePath, setOpenMobile]);
+
   return (
     <Sidebar
+      ref={panelRef}
+      inert={!visible}
+      onSheetCloseAutoFocus={focusHeaderToggle}
       sheetTitle={texts.sheetTitle}
       sheetDescription={texts.sheetDescription}
       collapsible={!visible || overlay ? "offcanvas" : "icon"}
@@ -83,15 +89,17 @@ export function AppSidebar({
             <ProfileSelector activeProfileId={profile.id} selector={profile.selector} />
           </div>
         ) : null}
-        {profile.sections.map((section) => (
-          <NavSection
-            key={`${profile.id}:${section.id}`}
-            section={section}
-            activeDestinationId={activeDestinationId}
-            profileId={profile.id}
-            sectionState={sectionState}
-          />
-        ))}
+        <nav aria-label={texts.navigation} className="flex flex-col gap-2">
+          {profile.sections.map((section) => (
+            <NavSection
+              key={`${profile.id}:${section.id}`}
+              section={section}
+              activeDestinationId={activeDestinationId}
+              profileId={profile.id}
+              sectionState={sectionState}
+            />
+          ))}
+        </nav>
       </SidebarContent>
       {footer ? (
         <SidebarFooter>

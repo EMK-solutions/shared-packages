@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 import { AppShell } from "./app-shell";
+import { setScreenWidth } from "./testing/screen-width";
 import type { AppPanelProfile } from "./app-panel-types";
 import type { AppPanelLinkProps } from "./panel-host";
 import { DEFAULT_SIDEBAR_PREFERENCES } from "./sidebar-preferences";
@@ -10,7 +11,6 @@ import { DEFAULT_SIDEBAR_PREFERENCES } from "./sidebar-preferences";
 const profile: AppPanelProfile = {
   id: "core",
   label: "Example",
-  homeHref: "/",
   sections: [{
     id: "personal",
     label: "Personal",
@@ -23,14 +23,7 @@ function RouterLink({ href, ...props }: AppPanelLinkProps): React.JSX.Element {
   return <a data-router="yes" href={`/fr${href}`} {...props} />;
 }
 
-beforeEach(() => {
-  window.innerWidth = 1280;
-  window.matchMedia = vi.fn().mockReturnValue({
-    matches: false,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  });
-});
+beforeEach(() => setScreenWidth(1280));
 
 afterEach(cleanup);
 
@@ -38,7 +31,7 @@ it("uses the link and the texts of the app, and English for a text that is missi
   render(
     <AppShell
       Link={RouterLink}
-      texts={{ toggle: "Afficher le panneau", border: "Bord du panneau" }}
+      texts={{ toggle: "Afficher le panneau", border: "Bord du panneau", navigation: "Navigation principale" }}
       storagePrefix="test"
       initialPreferences={DEFAULT_SIDEBAR_PREFERENCES}
       profile={profile}
@@ -47,7 +40,9 @@ it("uses the link and the texts of the app, and English for a text that is missi
       Page
     </AppShell>,
   );
+  const navigation = screen.getByRole("navigation", { name: "Navigation principale" });
   const link = screen.getByRole("link", { name: "Inbox" });
+  expect(navigation.contains(link)).toBe(true);
   expect(link.getAttribute("href")).toBe("/fr/inbox");
   expect(link.getAttribute("data-router")).toBe("yes");
   expect(link.getAttribute("aria-current")).toBe("page");
@@ -63,6 +58,7 @@ it("works without a router and without texts", () => {
       Page
     </AppShell>,
   );
+  expect(screen.getByRole("navigation", { name: "Main navigation" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Inbox" }).getAttribute("href")).toBe("/inbox");
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Example");
   expect(screen.getByRole("button", { name: "Toggle sidebar" })).toBeTruthy();

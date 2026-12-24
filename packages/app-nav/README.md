@@ -14,8 +14,10 @@ The left navigation panel of an app and the frame around its pages. It works wit
 pnpm add \
   https://github.com/EMK-solutions/shared-packages/releases/download/ui-kit-v0.1.1/emk-ui-kit-0.1.1.tgz \
   https://github.com/EMK-solutions/shared-packages/releases/download/app-nav-v0.1.0/emk-app-nav-0.1.0.tgz \
-  react react-dom
+  react react-dom lucide-react
 ```
+
+The examples below take their icons from `lucide-react`. The panel accepts any SVG component.
 
 Import the stylesheets after Tailwind CSS 4, in this order:
 
@@ -58,7 +60,6 @@ const PREFIX = "shop";
 const profile: AppPanelProfile = {
   id: "shop",
   label: "Shop",
-  homeHref: "/",
   sections: [
     {
       id: "work",
@@ -104,7 +105,6 @@ import { usePathname } from "next/navigation";
 const profile: AppPanelProfile = {
   id: "shop",
   label: "Shop",
-  homeHref: "/",
   sections: [
     {
       id: "work",
@@ -148,6 +148,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 }
 ```
 
+`headers()` in the root layout makes Next.js render every page for each request. To keep static pages, read the cookies in the layout of the pages that need the panel, or pass `DEFAULT_SIDEBAR_PREFERENCES`, which ignores the stored layout.
+
 With another router, `Link` is a component that takes `href`, a `ref` and the attributes of an anchor.
 
 ## What the app gives
@@ -156,15 +158,20 @@ With another router, `Link` is a component that takes `href`, a `ref` and the at
 |---|---|
 | `storagePrefix` | Goes before the name of every cookie. One value per app, because cookies ignore the port. Use the same value for `readSidebarPreferences` |
 | `initialPreferences` | The stored layout, or `DEFAULT_SIDEBAR_PREFERENCES` |
-| `profile` | The sections and destinations. The app leaves out what a person may not see. Icons only shows the icons of the destinations, so give each one an icon |
+| `profile` | The sections and destinations. The app leaves out what a person may not see. Icons only shows the icons of the destinations, so give each one an icon. `expandLabel` and `collapseLabel` of a section hold its "Expand" and "Collapse" texts |
 | `activePath` | The current path. The panel marks the most specific destination |
 | `Link` | The link of the router |
-| `texts` | Translations of the panel's own texts. English for each one that is missing |
+| `texts` | Translations of the panel's own texts. English for each one that is missing. The texts of a section and of a list come with the `profile` |
 | `brand` | The name of the app at the top. Hidden when the profile has a `selector`. Always a plain link |
 | `sidebarFooter` | For example the account menu |
 | `sectionState` | Reads and writes which sections are open. Without it, a reload opens the `defaultExpanded` ones. `readExpanded` runs during the first render, also on the server, so both must give the same answer |
 
-The frame is as high as the window, and the page scrolls inside it.
+## What a page looks like
+
+- The frame renders `<main>` and an `<h1>` with the label of the active destination, so a page renders neither.
+- The frame is as high as the window, and the page scrolls inside it. That area is a flex column, so an element that can be taller than the window needs `shrink-0`.
+- `PageHeaderActions` puts its content into the header. It appears after hydration, so it is not in the first HTML.
+- On a narrow screen, the sheet closes on a destination and when `activePath` changes. This does not change the stored layout.
 
 ## Licence
 

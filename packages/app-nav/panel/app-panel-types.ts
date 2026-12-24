@@ -85,7 +85,6 @@ export interface AppPanelProfileSelector {
 export interface AppPanelProfile {
   id: string;
   label: string;
-  homeHref: string;
   sections: readonly AppPanelSection[];
   selector?: AppPanelProfileSelector;
 }

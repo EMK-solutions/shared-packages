@@ -2,15 +2,15 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { SidebarLayout } from "./sidebar-preferences";
 import { AppShell } from "./app-shell";
+import { setScreenWidth } from "./testing/screen-width";
 import type { AppPanelProfile } from "./app-panel-types";
 
 const profile: AppPanelProfile = {
   id: "core",
   label: "Example",
-  homeHref: "/",
   sections: [{
     id: "personal",
     label: "Personal",
@@ -48,14 +48,7 @@ function overlay(): Element | null {
   return document.querySelector("[data-peek='true']");
 }
 
-beforeEach(() => {
-  window.innerWidth = 1280;
-  window.matchMedia = vi.fn().mockReturnValue({
-    matches: false,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  });
-});
+beforeEach(() => setScreenWidth(1280));
 
 afterEach(cleanup);
 
@@ -247,7 +240,9 @@ describe("sidebar display", () => {
     const user = userEvent.setup();
     renderShell("expanded", false, { edge: true });
     const opener = screen.getByTestId("sidebar-edge-opener");
-    expect(opener.className).toContain("text-transparent");
+    // Only a device that can hover hides it until then.
+    expect(opener.className.split(" ")).toEqual(expect.arrayContaining(["text-muted-foreground", "[@media(hover:hover)]:text-transparent"]));
+    expect(opener.className.split(" ")).not.toContain("text-transparent");
     expect(opener.className).toContain("hover:text-muted-foreground");
     fireEvent.mouseEnter(opener);
     expect(document.querySelector("[data-panel-visible='false']")).not.toBeNull();

@@ -4,6 +4,7 @@ import {
   SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "../ui/sidebar";
 import type { AppPanelDestination } from "./app-panel-types";
 import { usePanelHost } from "./panel-host";
@@ -19,7 +20,13 @@ export function NavItem({
   nested?: boolean;
 }): React.JSX.Element {
   const { Link } = usePanelHost();
+  const { isMobile, setOpenMobile } = useSidebar();
   const { onDestinationClick } = useSidebarStyle();
+  const closePanel = (): void => {
+    // The sheet of a narrow screen is not the stored panel, so only a wide screen changes that one.
+    if (isMobile) setOpenMobile(false);
+    else onDestinationClick();
+  };
   const Icon = destination.icon;
   const TrailingIcon = destination.trailingAction?.icon;
 
@@ -45,7 +52,7 @@ export function NavItem({
         tooltip={destination.label}
         className={`min-h-11 md:min-h-8 ${nested ? "pl-7 text-xs" : ""}`}
       >
-        <Link href={destination.href} aria-current={active ? "page" : undefined} onClick={onDestinationClick}>
+        <Link href={destination.href} aria-current={active ? "page" : undefined} onClick={closePanel}>
           {Icon ? <Icon aria-hidden="true" /> : null}
           <span>{destination.label}</span>
         </Link>

@@ -10,7 +10,7 @@ export function ProfileSelector({
   selector: AppPanelProfileSelector;
 }): React.JSX.Element {
   return (
-    <div aria-label={selector.label} className="flex min-w-0 gap-1 rounded-md bg-sidebar-accent p-1">
+    <div role="group" aria-label={selector.label} className="flex min-w-0 gap-1 rounded-md bg-sidebar-accent p-1">
       {selector.options.map((option) => {
         const active = option.profileId === activeProfileId;
         return (

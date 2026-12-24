@@ -24,7 +24,6 @@ const website = {
 const profile: AppPanelProfile = {
   id: "main",
   label: "Example app",
-  homeHref: "/",
   selector: {
     label: "Product",
     options: [{ profileId: "main", label: "Main product", selectAction: { id: "main", label: "Open", invoke: nothing } }],

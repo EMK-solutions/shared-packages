@@ -13,7 +13,7 @@ function renderShell(preferences: Partial<SidebarPreferences> = {}): void {
       storagePrefix="test"
       initialPreferences={{ ...DEFAULT_SIDEBAR_PREFERENCES, ...preferences }}
       activePath="/"
-      profile={{ id: "core", label: "Example", homeHref: "/", sections: [] }}
+      profile={{ id: "core", label: "Example", sections: [] }}
     >
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger>Page menu</DropdownMenuTrigger>

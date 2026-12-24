@@ -24,7 +24,7 @@ const section = {
 describe("app-panel destinations", () => {
   it("flattens child destinations for active matching", () => {
     expect(sectionDestinations(section).map((row) => row.id)).toEqual(["products", "website"]);
-    expect(profileDestinations({ id: "core", label: "Core", homeHref: "/", sections: [section] }))
+    expect(profileDestinations({ id: "core", label: "Core", sections: [section] }))
       .toHaveLength(2);
   });
 });

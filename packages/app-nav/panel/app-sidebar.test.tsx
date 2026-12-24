@@ -11,7 +11,6 @@ import { SidebarStyleProvider } from "./use-sidebar-style";
 const profile: AppPanelProfile = {
   id: "core",
   label: "Example",
-  homeHref: "/",
   selector: {
     label: "Product",
     options: [

@@ -26,10 +26,11 @@ The package ESLint config enforces rules 1 and 2.
    - `styles.css` has no rule for an element.
 4. `index.ts`, `sidebar-cookies.ts` and `sidebar-preferences.ts` have no `"use client"`, because a server reads the stored layout with them. `pnpm test:packages` tries this in a Next.js app.
 5. The names of the cookies are a contract: a rename loses the layout that people stored. Every name starts with the prefix of the app.
-6. The panel has one open state, in `use-sidebar-style.tsx`. `ui/sidebar-provider.tsx` holds only the sheet of a narrow screen.
-7. Imports inside the package are relative. Outside code imports `@emk/app-nav`. Run `pnpm sync:exports` after you add, move or delete a file.
-8. The app installs the peers itself: `@emk/ui-kit`, `react` and `react-dom`. A peer is also a `devDependency` here.
-9. The packages here use the TypeScript source, apps the built files. Pack only with `pnpm pack`. See [Packed packages](../../AGENTS.md#packed-packages).
+6. The panel has one open state, in `use-sidebar-style.tsx`. `ui/sidebar-provider.tsx` holds only the sheet of a narrow screen, and nothing on a narrow screen changes the stored layout.
+7. A hidden panel is `inert`. When it hides with the focus inside, or the sheet closes, the focus goes to the toggle in the header (`use-focus-after-hide.ts`). That toggle is always rendered, and CSS hides it beside a shown panel.
+8. Imports inside the package are relative. Outside code imports `@emk/app-nav`. Run `pnpm sync:exports` after you add, move or delete a file.
+9. The app installs the peers itself: `@emk/ui-kit`, `react` and `react-dom`. A peer is also a `devDependency` here.
+10. The packages here use the TypeScript source, apps the built files. Pack only with `pnpm pack`. See [Packed packages](../../AGENTS.md#packed-packages).
 
 ## Commands
 

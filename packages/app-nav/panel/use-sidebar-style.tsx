@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useIsMobile } from "../hooks/use-mobile";
 import { SidebarProvider } from "../ui/sidebar";
 import { isMenuOpen } from "./open-menu";
 import {
@@ -11,9 +12,10 @@ import {
   type PanelControlState,
 } from "./panel-edge-toggle";
 import { writeSidebarEdgeReveal, writeSidebarFloat, writeSidebarHideOnItem, writeSidebarPreferences } from "./sidebar-cookies";
+import { useFocusAfterHide, type FocusAfterHide } from "./use-focus-after-hide";
 import { hidesPanelOnDestination, type SidebarLayout, type SidebarPreferences } from "./sidebar-preferences";
 
-interface SidebarStyleContextValue extends PanelControlState {
+interface SidebarStyleContextValue extends PanelControlState, Pick<FocusAfterHide, "panelRef" | "headerToggleRef" | "focusHeaderToggle"> {
   /** The panel covers the page. A destination click, a page click, and Escape hide it. */
   floatOverPage: boolean;
   setFloatOverPage: (floatOverPage: boolean) => void;
@@ -82,11 +84,14 @@ export function SidebarStyleProvider({
   const [floatOverPage, setFloatState] = useState(initialPreferences.floatOverPage);
   const [hideOnItemSelect, setHideState] = useState(initialPreferences.hideOnItemSelect);
   const { layout, visible, iconExpanded } = state;
+  const isMobile = useIsMobile();
+  const { panelRef, headerToggleRef, focusHeaderToggle, noteFocus } = useFocusAfterHide(visible);
 
   const commit = useCallback((next: PanelControlState) => {
+    if (!next.visible) noteFocus();
     setState(next);
     writeSidebarPreferences(storagePrefix, next.layout, next.visible);
-  }, [storagePrefix]);
+  }, [noteFocus, storagePrefix]);
 
   const setLayout = useCallback((next: SidebarLayout) => {
     commit({ layout: next, visible: true, iconExpanded: false });
@@ -131,10 +136,11 @@ export function SidebarStyleProvider({
   }, [commit, layout, state, visible]);
 
   const hide = useCallback(() => {
-    if (visible) {
+    // A narrow screen shows the sheet, so nothing there hides the stored panel.
+    if (visible && !isMobile) {
       commit({ layout, visible: false, iconExpanded: false });
     }
-  }, [commit, layout, visible]);
+  }, [commit, isMobile, layout, visible]);
 
   const onDestinationClick = useCallback(() => {
     if (hidesPanelOnDestination(floatOverPage, hideOnItemSelect)) {
@@ -152,6 +158,9 @@ export function SidebarStyleProvider({
 
   const value = useMemo<SidebarStyleContextValue>(
     () => ({
+      panelRef,
+      headerToggleRef,
+      focusHeaderToggle,
       layout,
       visible,
       iconExpanded,
@@ -168,7 +177,7 @@ export function SidebarStyleProvider({
       onDestinationClick,
       hide,
     }),
-    [layout, visible, iconExpanded, floatOverPage, setFloatOverPage, hideOnItemSelect, setHideOnItemSelect, edgeReveal, setEdgeReveal, setLayout, toggleIcon, showPanel, applyBorder, onDestinationClick, hide],
+    [panelRef, headerToggleRef, focusHeaderToggle, layout, visible, iconExpanded, floatOverPage, setFloatOverPage, hideOnItemSelect, setHideOnItemSelect, edgeReveal, setEdgeReveal, setLayout, toggleIcon, showPanel, applyBorder, onDestinationClick, hide],
   );
 
   return (

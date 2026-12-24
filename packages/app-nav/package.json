@@ -38,6 +38,8 @@
     "./panel/sidebar-peek-zone": "./panel/sidebar-peek-zone.tsx",
     "./panel/sidebar-preferences": "./panel/sidebar-preferences.ts",
     "./panel/sidebar-toggle": "./panel/sidebar-toggle.tsx",
+    "./panel/testing/screen-width": "./panel/testing/screen-width.ts",
+    "./panel/use-focus-after-hide": "./panel/use-focus-after-hide.ts",
     "./panel/use-section-expanded": "./panel/use-section-expanded.ts",
     "./panel/use-sidebar-style": "./panel/use-sidebar-style.tsx",
     "./panel/workspace-header": "./panel/workspace-header.tsx",
@@ -170,6 +172,10 @@
       "./panel/sidebar-toggle": {
         "types": "./dist/panel/sidebar-toggle.d.ts",
         "default": "./dist/panel/sidebar-toggle.js"
+      },
+      "./panel/use-focus-after-hide": {
+        "types": "./dist/panel/use-focus-after-hide.d.ts",
+        "default": "./dist/panel/use-focus-after-hide.js"
       },
       "./panel/use-section-expanded": {
         "types": "./dist/panel/use-section-expanded.d.ts",
