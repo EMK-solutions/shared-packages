@@ -7,6 +7,12 @@ The package knows no price, no plan and no payment.
 | Import | Holds |
 |---|---|
 | `@emk/billing/core/credits` | `microsFromUsd` and `creditsForCost` |
+| `@emk/billing/core/usage-summary` | `UsageSummary`, `allowanceUsed` and `usageLevel`: `normal`, `near` with at most 20% left, or `reached` |
+| `@emk/billing/server/operations` | `reserveUsage`, `settleUsage` and `releaseUsage`, for a server with the service role |
+| `@emk/billing/server/read-summary` | `readUsageSummary`, with the client of the signed-in person |
+| `@emk/billing/server/billing-client` | The types `BillingClient` and `BillingFailure` |
+
+These modules import no package. A `SupabaseClient` is a `BillingClient`.
 
 ## Credits
 
@@ -57,33 +63,38 @@ An operation is one paid request, such as a model call. The server chooses its k
 | `release_usage` | After a request that cost nothing | Gives the reserved credits back |
 | `record_usage` | After a request without a reservation | Adds the row in the ledger. For an app that only warns. A reservation with the same key ends |
 
-With the client of `service_role`:
+On a server, with a client of `service_role`:
 
 ```ts
-const operation = { p_tenant_id: organizationId, p_operation_key: crypto.randomUUID() };
+import { releaseUsage, reserveUsage, settleUsage } from "@emk/billing/server/operations";
 
-const { data, error } = await supabase
-  .rpc("reserve_usage", {
-    ...operation,
-    p_workspace_id: workspaceId, // or null
-    p_user_id: userId, // or null
-    p_feature: "summary",
-    p_credits: 40, // the most that it can cost
-    p_valid_seconds: 600, // longer than the request can take, at most one day
-  })
-  .single();
-if (error) throw error;
-if (!data.is_reserved) return limitReached(data.credits_left);
+const operation = { organizationId, operationKey: crypto.randomUUID() };
 
-// The paid request. When it fails and cost nothing: supabase.rpc("release_usage", operation)
-
-const { data: creditsLeft, error: settleError } = await supabase.rpc("settle_usage", {
+const reservation = await reserveUsage(supabase, {
   ...operation,
-  p_credits: 13,
-  p_cost_micros: 12_300, // or null when it is not known
-  p_details: { model: "small" },
+  workspaceId, // or null
+  userId, // or null
+  feature: "summary",
+  credits: 40, // the most that it can cost
+  validSeconds: 600, // longer than the request can take, at most one day
 });
+if (reservation.kind === "failed") return notChecked(reservation.code);
+if (reservation.kind === "refused") return limitReached(reservation.creditsLeft);
+
+// The paid request. When it fails and cost nothing: await releaseUsage(supabase, operation)
+
+const answer = await settleUsage(supabase, {
+  ...operation,
+  credits: 13,
+  costMicros: 12_300, // or null when it is not known
+  details: { model: "small" },
+});
+if (answer.kind === "failed") logNotSettled(operation, answer.code);
 ```
+
+None of these functions throws. An answer `failed` has the `code` of the [error](#errors), or a code of the Supabase API, which starts with `PGRST`. The code is null when no answer came or it had another shape. Then the call may have worked. Repeat `settleUsage` and `releaseUsage`, which is safe. After `reserveUsage`, call `releaseUsage`, or the credits stay reserved until the reservation expires.
+
+`record_usage` and the functions that set limits and grant credits have no TypeScript. Call them in SQL or with `supabase.rpc`.
 
 - **More than was reserved** is booked in full, also above the limit. Only the next reservation is refused.
 - **After the time of a reservation** its credits are free again. A late `settle_usage` still books, because the money was spent.
@@ -128,14 +139,17 @@ select public.grant_credits('<organization>', 'support-2027-01-a', 1000, null, '
 
 A key works once in an organization. A repeated call returns false and changes nothing, also with other values.
 
-A member reads the usage with `usage_summary`. It has one row: `on_limit`, `monthly_credits`, `used_credits`, `used_prepaid_credits`, `reserved_credits`, `prepaid_credits_left`, `credits_left`, `resets_at` and `prepaid_expires_at`, the next end of prepaid credits that are left. The guest of a workspace gets no row.
+A member reads the usage with `readUsageSummary(supabase, organizationId)`, with the client of the signed-in person. `summary` is null for everybody else, and before the defaults are set.
+
+It calls `usage_summary`, which has one row: `on_limit`, `monthly_credits`, `used_credits`, `used_prepaid_credits`, `reserved_credits`, `prepaid_credits_left`, `credits_left`, `resets_at` and `prepaid_expires_at`, the next end of prepaid credits that are left. The guest of a workspace gets no row.
 
 ## Rules for a server
 
 - **Isolation level.** `reserve_usage`, `settle_usage`, `record_usage`, `grant_credits` and `set_billing_account` need `read committed`, the default. With another level they fail with `25001`, because two operations at the same time could use the same credits.
 - **Largest amounts.** The credits of one operation, one grant and one allowance are at most 1,000,000,000,000. The cost of one operation is at most as many micros, a million US dollars. A larger amount fails with `22023` and changes nothing.
 - **A key is used once.** `reserve_usage` with a key that is reserved or in the ledger always fails with `23505`, also when too few credits are left. Repeated calls of `settle_usage`, `release_usage` and `record_usage` change nothing.
-- **Try `settle_usage` once more after `23503`.** It can fail with this code when the workspace is deleted at the same moment. The reservation stays, and the second call books it without the workspace. When the second call fails with `23503` too, the organization is gone.
+- **Try `settle_usage` once more after `23503`.** It can fail with this code when the workspace is deleted at the same moment. The reservation stays, and the second call books it without the workspace. When the second call fails with `23503` too, the organization is gone. `settleUsage` does this itself, so a server that uses it must not.
+- **`reserveUsage` is not repeated after `23503`.** The organization, the workspace or the person is gone, and a second call would fail too. Nothing was paid yet, so do not start the request.
 - **`record_usage` for a workspace or a person that is gone** fails with `23503` and books nothing. The caller decides: it can call again with the same key and null for both, and the operation then counts for the organization alone.
 - **A new month and open reservations.** An operation counts for the month in which it was reserved. While it is open, its reservation also holds credits of the new month.
 - **An expired reservation** holds no credits any more, but its row stays, as a trace of a process that died. It can still be settled or released. Nothing deletes such rows.

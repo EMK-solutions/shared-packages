@@ -5,7 +5,8 @@
 Usage and limits of an organization: a monthly allowance of credits, prepaid credits, reservations and a ledger.
 
 ```
-core/       # Credits and cost (credits.ts)
+core/       # Credits and cost (credits.ts), the usage of an organization and its level (usage-summary.ts)
+server/     # The calls of the functions (operations.ts, read-summary.ts) and the client that they need (billing-client.ts)
 cli/        # The command emk-billing. It passes the name and the SQL folder to the shared command
 sql/        # The released SQL. The build copies it to dist/sql/
 __tests__/  # The database tests (database/) and their helpers (testing/)
@@ -15,7 +16,7 @@ The code of the command and the helpers for a test database are in [`packages/sq
 
 ## Key Rules
 
-The package ESLint config enforces rules 1 to 4. It already has the rules for `server/`, `messages/` and `ui/`.
+The package ESLint config enforces rules 1 to 4. It already has the rules for `messages/` and `ui/`.
 
 1. No framework, Supabase client, or file outside the package. No other workspace package except `@emk/sql-tools`, and only in `cli/` and `__tests__/`.
 2. `core/`, `server/` and `messages/` import no package. `server/` may import `core/`.
@@ -23,7 +24,9 @@ The package ESLint config enforces rules 1 to 4. It already has the rules for `s
 4. `cli/` and `__tests__/` follow the rules of [`accounts`](../accounts/AGENTS.md#key-rules).
 5. The package knows no price, no plan, no rate and no app.
 6. The cost of an operation is internal. No function for `authenticated` returns it.
-7. Imports inside the package are relative. Outside code imports `@emk/billing/<path>`. Run `pnpm sync:exports` after you add, move or delete a file.
+7. No function in `server/` throws. It checks the shape of each answer by hand. Each call has the parameter names of the SQL and names all of them, also when the value is null.
+8. Only `settleUsage` repeats a call, once and only after `23503`. That is safe because `settle_usage` books a key once. Do not repeat `reserve_usage`: a known key is an error.
+9. Imports inside the package are relative. Outside code imports `@emk/billing/<path>`. Run `pnpm sync:exports` after you add, move or delete a file.
 
 ## SQL rules
 

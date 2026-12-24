@@ -19,6 +19,8 @@
     "./cli/*.test": null,
     "./core/*": "./core/*.ts",
     "./core/*.test": null,
+    "./server/*": "./server/*.ts",
+    "./server/*.test": null,
     "./package.json": "./package.json"
   },
   "bin": {
@@ -54,6 +56,10 @@
       "./core/*": {
         "types": "./dist/core/*.d.ts",
         "default": "./dist/core/*.js"
+      },
+      "./server/*": {
+        "types": "./dist/server/*.d.ts",
+        "default": "./dist/server/*.js"
       },
       "./package.json": "./package.json"
     }
