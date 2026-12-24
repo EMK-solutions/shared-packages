@@ -3,7 +3,7 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UsageSummary } from "../core/usage-summary";
-import { renderUsage, summaryWith } from "./testing/render-usage";
+import { NOW, renderUsage, summaryWith } from "./testing/render-usage";
 import { UsagePanel } from "./usage-panel";
 
 afterEach(() => {
@@ -12,8 +12,8 @@ afterEach(() => {
 });
 
 /** What a person reads, from top to bottom. The space in a French number is a narrow one that does not break. */
-function show(values: Partial<UsageSummary>, locale: "en" | "fr" = "en", timeZone?: string): string[] {
-  const { container } = renderUsage(<UsagePanel summary={summaryWith(values)} />, locale, timeZone);
+function show(values: Partial<UsageSummary>, locale: "en" | "fr" = "en", timeZone?: string, now = NOW): string[] {
+  const { container } = renderUsage(<UsagePanel summary={summaryWith(values)} now={now} />, locale, timeZone);
   return [...container.querySelectorAll("p, dl > div")].map((line) =>
     [...line.childNodes].map((node) => node.textContent).join(" | ").replaceAll("\u202f", " "),
   );
@@ -24,13 +24,13 @@ function readBar(): { name: string | null; value: number; width: string; color: 
   expect(bar.getAttribute("aria-valuemin")).toBe("0");
   expect(bar.getAttribute("aria-valuemax")).toBe("100");
   const fill = bar.firstElementChild as HTMLElement;
-  const color = ["bg-primary", "bg-destructive"].filter((name) => fill.classList.contains(name)).join(" ");
+  const color = ["bg-primary", "bg-current", "text-destructive"].filter((name) => fill.classList.contains(name)).join(" ");
   return { name: bar.getAttribute("aria-label"), value: Number(bar.getAttribute("aria-valuenow")), width: fill.style.width, color };
 }
 
 describe("UsagePanel", () => {
   it("shows an organization that used nothing", () => {
-    expect(show({})).toEqual(["0 of 3,000 monthly credits used", "Credits left | 3,000", "New monthly credits come on January 1."]);
+    expect(show({})).toEqual(["0 of 3,000 monthly credits used", "Credits left | 3,000", "New monthly credits come on February 1."]);
     expect(readBar()).toEqual({ name: "Monthly credits used", value: 0, width: "0%", color: "bg-primary" });
   });
 
@@ -38,7 +38,7 @@ describe("UsagePanel", () => {
     expect(show({}, "fr")).toEqual([
       "0 crédits mensuels utilisés sur 3 000",
       "Crédits restants | 3 000",
-      "De nouveaux crédits mensuels arrivent le 1 janvier.",
+      "De nouveaux crédits mensuels arrivent le 1er février.",
     ]);
     expect(readBar().name).toBe("Crédits mensuels utilisés");
   });
@@ -57,30 +57,33 @@ describe("UsagePanel", () => {
     expect(show({ usedCredits: 3000, creditsLeft: 0 })).toEqual([
       "3,000 of 3,000 monthly credits used",
       "Credits left | 0",
-      "New monthly credits come on January 1.",
-      "The credits are used up. New ones come on January 1.",
+      "New monthly credits come on February 1.",
+      "The credits are used up. New ones come on February 1.",
     ]);
-    expect(readBar()).toMatchObject({ value: 100, width: "100%", color: "bg-destructive" });
+    expect(readBar()).toMatchObject({ value: 100, width: "100%", color: "bg-current text-destructive" });
   });
 
   it("shows the real numbers above the allowance, and the bar stays full", () => {
     expect(show({ usedCredits: 4200, creditsLeft: 0, onLimit: "warn" }, "fr")).toEqual([
       "4 200 crédits mensuels utilisés sur 3 000",
       "Crédits restants | 0",
-      "De nouveaux crédits mensuels arrivent le 1 janvier.",
+      "De nouveaux crédits mensuels arrivent le 1er février.",
       "Les crédits de ce mois sont épuisés. Tout continue de fonctionner.",
     ]);
-    expect(readBar()).toMatchObject({ value: 100, width: "100%", color: "bg-destructive" });
+    expect(readBar()).toMatchObject({ value: 100, width: "100%", color: "bg-current text-destructive" });
   });
 
   it("shows an allowance of 0", () => {
-    expect(show({ monthlyCredits: 0, creditsLeft: 0 })[0]).toBe("0 of 0 monthly credits used");
-    expect(readBar()).toMatchObject({ value: 100, color: "bg-destructive" });
+    expect(show({ monthlyCredits: 0, creditsLeft: 0 })).toEqual(["0 of 0 monthly credits used", "Credits left | 0", "The credits are used up."]);
+    expect(readBar()).toMatchObject({ value: 100, color: "bg-current text-destructive" });
   });
 
   it("shows an allowance of 0 with prepaid credits as not used up", () => {
-    const lines = show({ monthlyCredits: 0, creditsLeft: 50, prepaidCreditsLeft: 50 });
-    expect(lines).toContain("Prepaid credits left | 50");
+    expect(show({ monthlyCredits: 0, creditsLeft: 50, prepaidCreditsLeft: 50 })).toEqual([
+      "0 of 0 monthly credits used",
+      "Credits left | 50",
+      "Prepaid credits left | 50",
+    ]);
     expect(readBar()).toMatchObject({ value: 100, color: "bg-primary" });
     expect(screen.queryByRole("status")).toBeNull();
   });
@@ -100,7 +103,7 @@ describe("UsagePanel", () => {
       "Reserved for work in progress | 40",
       "Prepaid credits left | 1,800",
       "The next prepaid credits expire on March 15.",
-      "New monthly credits come on January 1.",
+      "New monthly credits come on February 1.",
     ]);
     expect(readBar()).toMatchObject({ value: 100, color: "bg-primary" });
     cleanup();
@@ -118,13 +121,33 @@ describe("UsagePanel", () => {
     expect(lines.filter((line) => line.includes("expire"))).toEqual([]);
   });
 
+  it("adds the year to a day of another year", () => {
+    const values = { usedCredits: 3000, prepaidCreditsLeft: 1000, prepaidExpiresAt: "2028-04-01T00:00:00+00:00" };
+    expect(show(values).slice(-2)).toEqual(["The next prepaid credits expire on April 1, 2028.", "New monthly credits come on February 1."]);
+    cleanup();
+    expect(show(values, "fr").slice(-2)).toEqual([
+      "Les prochains crédits prépayés expirent le 1er avril 2028.",
+      "De nouveaux crédits mensuels arrivent le 1er février.",
+    ]);
+  });
+
+  it.each(["America/Los_Angeles", "Pacific/Kiritimati"])("takes the present year in UTC, also in %s", (timeZone) => {
+    vi.stubEnv("TZ", timeZone);
+    const values = { prepaidCreditsLeft: 5, prepaidExpiresAt: "2027-01-01T00:00:00+00:00" };
+    const lastSecond = show(values, "en", timeZone, new Date("2026-12-31T23:59:59Z"));
+    expect(lastSecond).toContain("The next prepaid credits expire on January 1, 2027.");
+    cleanup();
+    const firstSecond = show(values, "en", timeZone, new Date("2027-01-01T00:00:00Z"));
+    expect(firstSecond).toContain("The next prepaid credits expire on January 1.");
+  });
+
   it.each(["America/Los_Angeles", "Pacific/Kiritimati"])("shows the day in UTC for a person in %s", (timeZone) => {
     vi.stubEnv("TZ", timeZone);
     expect(new Date("2027-01-01T12:00:00Z").getTimezoneOffset()).not.toBe(0);
     for (const ofTheApp of [undefined, timeZone]) {
       expect(show({ prepaidExpiresAt: "2027-01-31T23:59:59+00:00" }, "en", ofTheApp).slice(-2)).toEqual([
         "The next prepaid credits expire on January 31.",
-        "New monthly credits come on January 1.",
+        "New monthly credits come on February 1.",
       ]);
       cleanup();
     }

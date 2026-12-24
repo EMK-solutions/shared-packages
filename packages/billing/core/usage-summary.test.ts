@@ -35,7 +35,7 @@ describe("usageLevel", () => {
     ["0 left", { usedCredits: 100 }, "reached"],
     ["above the limit", { usedCredits: 140 }, "reached"],
     ["an allowance of 0", { monthlyCredits: 0 }, "reached"],
-    ["an allowance of 0 and prepaid credits", { monthlyCredits: 0, prepaidCreditsLeft: 10 }, "normal"],
+    ["an allowance of 0 and the last prepaid credit", { monthlyCredits: 0, usedCredits: 999, usedPrepaidCredits: 999, prepaidCreditsLeft: 1 }, "normal"],
     ["everything reserved and nothing used", { reservedCredits: 100, creditsLeft: 0 }, "normal"],
     ["a used allowance and many prepaid credits", { usedCredits: 100, prepaidCreditsLeft: 26 }, "normal"],
     ["a used allowance and few prepaid credits", { usedCredits: 100, prepaidCreditsLeft: 25 }, "near"],

@@ -8,5 +8,7 @@
   "resets": "De nouveaux crédits mensuels arrivent le {date}.",
   "near": "Il reste peu de crédits ce mois-ci.",
   "reachedStop": "Les crédits sont épuisés. De nouveaux crédits arrivent le {date}.",
-  "reachedWarn": "Les crédits de ce mois sont épuisés. Tout continue de fonctionner."
+  "reachedWarn": "Les crédits de ce mois sont épuisés. Tout continue de fonctionner.",
+  "usedUpStop": "Les crédits sont épuisés.",
+  "usedUpWarn": "Les crédits sont épuisés. Tout continue de fonctionner."
 }

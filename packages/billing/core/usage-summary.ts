@@ -28,7 +28,8 @@ export function allowanceUsed(summary: UsageSummary): number {
 
 /**
  * How close the organization is to its limit. Without the reservations, which come and go.
- * `reached`: nothing is left. `near`: at most 20% of the allowance and the prepaid credits together.
+ * `reached`: nothing is left. `near`: at most 20% of the allowance and the prepaid credits together. An organization with
+ * only prepaid credits is never `near`, because the summary does not say how many it once had.
  */
 export function usageLevel(summary: UsageSummary): UsageLevel {
   const { monthlyCredits, prepaidCreditsLeft } = summary;

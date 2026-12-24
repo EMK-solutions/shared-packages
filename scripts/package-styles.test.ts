@@ -39,6 +39,31 @@ function missing(css: string, classNames: string[]): string[] {
   return classNames.filter((className) => ![" {", ":"].some((next) => css.includes(`${selector(className)}${next}`)));
 }
 
+/** The variables of `:root` or `.dark` in the theme. */
+function themeColors(mode: ":root" | ".dark"): Map<string, string> {
+  const colors = new Map<string, string>();
+  postcss.parse(read("packages/ui-kit/theme.css")).walkRules(mode, (rule) => rule.walkDecls(({ prop, value }) => void colors.set(prop, value)));
+  return colors;
+}
+
+/** The relative luminance of WCAG, for a color such as `0 84.2% 60.2%`. */
+function luminance(hsl: string): number {
+  const [hue, saturation, lightness] = hsl.split(" ").map((part) => Number.parseFloat(part));
+  const light = lightness / 100;
+  const strength = (saturation / 100) * Math.min(light, 1 - light);
+  const channel = (offset: number): number => {
+    const position = (offset + hue / 30) % 12;
+    const value = light - strength * Math.max(-1, Math.min(position - 3, 9 - position, 1));
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(0) + 0.7152 * channel(8) + 0.0722 * channel(4);
+}
+
+function contrast(first: string, second: string): number {
+  const [dark, light] = [luminance(first), luminance(second)].sort((a, b) => a - b);
+  return (light + 0.05) / (dark + 0.05);
+}
+
 describe("the stylesheets of the packages", () => {
   it("the theme and the auth stylesheet bring the classes of the forms and the controls", async () => {
     const css = await compile(THEME, AUTH_STYLES);
@@ -66,6 +91,16 @@ describe("the stylesheets of the packages", () => {
     for (const file of ["packages/ui-kit/motion.css", "packages/app-nav/styles.css", "packages/billing/styles.css"]) {
       const names = postcss.parse(read(file)).nodes.filter((node) => node.type !== "comment").map((node) => node.type === "atrule" && node.name);
       expect(names.filter((name) => name !== "import" && name !== "source"), file).toEqual([]);
+    }
+  });
+
+  it.each([":root", ".dark"] as const)("the bar of the usage stands out from its track and the page in %s", (mode) => {
+    const colors = themeColors(mode);
+    // `bg-primary` and `bg-current text-destructive` on `bg-muted`.
+    for (const fill of ["--primary", "--destructive-text"]) {
+      for (const behind of ["--muted", "--background", "--card"]) {
+        expect(contrast(colors.get(fill)!, colors.get(behind)!), `${fill} on ${behind}`).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 

@@ -29,7 +29,7 @@ The package ESLint config enforces rules 1 to 4.
 6. The cost of an operation is internal. No function for `authenticated` returns it.
 7. No function in `server/` throws. It checks the shape of each answer by hand. Each call has the parameter names of the SQL and names all of them, also when the value is null.
 8. Only `settleUsage` repeats a call, once and only after `23503`. That is safe because `settle_usage` books a key once. Do not repeat `reserve_usage`: a known key is an error.
-9. `ui/` shows no cost and no word about money. A color never says something that no text says. Each day is written with `formatUsageDate`, in UTC.
+9. `ui/` shows no cost and no word about money. A color never says something that no text says. Each day is written with `useUsageDate`, in UTC. The components never read the clock: the app passes `now`.
 10. Imports inside the package are relative. Outside code imports `@emk/billing/<path>`. Run `pnpm sync:exports` after you add, move or delete a file.
 
 ## SQL rules

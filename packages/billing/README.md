@@ -7,7 +7,7 @@ The package knows no price, no plan and no payment.
 | Import | Holds |
 |---|---|
 | `@emk/billing/core/credits` | `microsFromUsd` and `creditsForCost` |
-| `@emk/billing/core/usage-summary` | `UsageSummary`, `allowanceUsed` and `usageLevel`: `normal`, `near` with at most 20% left, or `reached` |
+| `@emk/billing/core/usage-summary` | `UsageSummary`, `allowanceUsed` and `usageLevel`: `normal`, `near` with at most 20% left, or `reached`. Never `near` with only prepaid credits |
 | `@emk/billing/server/operations` | `reserveUsage`, `settleUsage` and `releaseUsage`, for a server with the service role |
 | `@emk/billing/server/read-summary` | `readUsageSummary`, with the client of the signed-in person |
 | `@emk/billing/server/billing-client` | The types `BillingClient` and `BillingFailure` |
@@ -168,19 +168,20 @@ import { usageMessagesFor } from "@emk/billing/messages";
 import { UsagePanel } from "@emk/billing/ui/usage-panel";
 import { IntlProvider } from "use-intl";
 
-export function Credits({ summary }: { summary: UsageSummary }): React.JSX.Element {
+export function Credits({ summary, now }: { summary: UsageSummary; now: Date }): React.JSX.Element {
   return (
     <IntlProvider locale="en" messages={{ usage: usageMessagesFor("en") }}>
       <h1>Credits</h1>
-      <UsagePanel summary={summary} />
+      <UsagePanel summary={summary} now={now} />
     </IntlProvider>
   );
 }
 ```
 
 - **`UsagePanel`** has no title. It shows what counts against the allowance, the credits left, reserved and prepaid credits when there are any, the dates, and the notice.
-- **`UsageNotice`** shows nothing until at most 20% are left. An app can put it above its pages, with a link as `children`: `<UsageNotice summary={summary}><a href="/usage">Show usage</a></UsageNotice>`. The panel holds it already.
-- **Days are in UTC**, as the months are, in every time zone.
+- **`UsageNotice`** shows nothing until at most 20% are left. An app can put it above its pages, with a link as `children`: `<UsageNotice summary={summary} now={now}><a href="/usage">Show usage</a></UsageNotice>`. The panel holds it already.
+- **Days are in UTC**, as the months are, in every time zone. A day of another year has its year. `now` decides which year that is. An app that renders on a server passes the time of the server to the browser, so both render the same text.
+- **Without a monthly allowance** neither says anything about new monthly credits. An organization with only prepaid credits also gets no early notice: the summary does not say how many credits it once bought, so there is nothing that 20% could be compared with. The notice comes when nothing is left.
 - With `next-intl`, the version of `use-intl` must be the one that `next-intl` uses, or the components find no texts.
 
 ## Rules for a server
