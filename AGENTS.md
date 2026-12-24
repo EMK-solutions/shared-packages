@@ -12,8 +12,9 @@ A pnpm workspace with packages that several apps install from GitHub releases:
 | `packages/auth` (`@emk/auth`) | Sign-in with Supabase: the logic and the forms | `@emk/ui-kit`, only for the forms. An optional peer |
 | `packages/app-nav` (`@emk/app-nav`) | The left navigation panel and the frame around a page | `@emk/ui-kit`, a peer |
 | `packages/accounts` (`@emk/accounts`) | The roles of organizations and workspaces and their rules, the SQL of the account tables, and a command that copies it into an app. No React | nothing from here |
+| `packages/sql-tools` (`@emk/sql-tools`) | The command and the test helpers of the packages with SQL. Not released, copied into the packages that use it | nothing from here |
 
-`ui-kit` and `accounts` import no other package from here. `auth` and `app-nav` do not import each other, and no package imports `accounts`. Each package has its own version, changelog and release.
+`ui-kit` and `sql-tools` import no other package from here. `accounts` imports `sql-tools`, only in `cli/` and in tests. `auth` and `app-nav` do not import each other, and no package imports `accounts`. Each package except `sql-tools` has its own version, changelog and release.
 
 ## This repository is public
 

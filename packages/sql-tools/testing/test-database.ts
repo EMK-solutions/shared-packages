@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import pg from "pg";
 
 const TEMPLATE = "account_template";
-const NAME_PREFIX = "accounts_test_";
+const NAME_PREFIX = "emk_test_";
 /** The same as in scripts/database/roles.sql. */
 const MIGRATOR = "migrator";
 
@@ -28,7 +29,7 @@ async function runAsSuperuser(statement: string): Promise<void> {
   }
 }
 
-/** A new database `accounts_test_<random>` from the template. Throws without EMK_TEST_DATABASE_URL: "Run pnpm test:db". */
+/** A new database `emk_test_<random>` from the template. Throws without EMK_TEST_DATABASE_URL: "Run pnpm test:db". */
 export async function createTestDatabase(): Promise<TestDatabase> {
   const name = `${NAME_PREFIX}${randomUUID().replaceAll("-", "")}`;
   const clients: pg.Client[] = [];
@@ -52,6 +53,25 @@ export async function createTestDatabase(): Promise<TestDatabase> {
       await runAsSuperuser(`drop database ${name} with (force)`);
     },
   };
+}
+
+/** The texts of the released SQL files in `packages/<name>/sql/`, sorted by file name. */
+export function readReleasedSql(name: string): string[] {
+  const folder = new URL(`../../${name}/sql/`, import.meta.url);
+  const files = readdirSync(folder).filter((file) => file.endsWith(".sql"));
+  return files.sort().map((file) => readFileSync(new URL(file, folder), "utf8"));
+}
+
+/** Runs a file in one transaction, as the Supabase CLI does. Rolls back on an error and throws it. */
+export async function installSql(migrator: pg.Client, sql: string): Promise<void> {
+  await migrator.query("begin");
+  try {
+    await migrator.query(sql);
+    await migrator.query("commit");
+  } catch (error) {
+    await migrator.query("rollback");
+    throw error;
+  }
 }
 
 /** Grants every new table and function to anon, authenticated and service_role, as many Supabase projects do. */

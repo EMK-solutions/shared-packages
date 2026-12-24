@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { installSql } from "@emk/sql-tools/testing/test-database";
 import type pg from "pg";
 
 /** One row of `accounts_schema_differences()`. */
@@ -15,14 +16,7 @@ export function readAccountsSql(): string {
 
 /** Runs the released file in one transaction, as the Supabase CLI does. Rolls back on an error and throws it. */
 export async function installAccounts(migrator: pg.Client, sql: string = readAccountsSql()): Promise<void> {
-  await migrator.query("begin");
-  try {
-    await migrator.query(sql);
-    await migrator.query("commit");
-  } catch (error) {
-    await migrator.query("rollback");
-    throw error;
-  }
+  await installSql(migrator, sql);
 }
 
 /** The statements of a file. Knows `--` comments and dollar quotes, not other quotes with a semicolon. */

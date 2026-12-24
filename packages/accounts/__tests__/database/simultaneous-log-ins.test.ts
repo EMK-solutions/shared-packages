@@ -2,7 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type pg from "pg";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { installAccounts } from "../testing/install";
-import { createTestDatabase, createUser, errorCode, type TestDatabase } from "../testing/test-database";
+import { createTestDatabase, createUser, errorCode, type TestDatabase } from "@emk/sql-tools/testing/test-database";
 
 const FOREIGN_KEY_VIOLATION = "23503";
 const LOG_INS = 20;

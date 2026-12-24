@@ -66,8 +66,13 @@ describe("findCopyProblems", () => {
 });
 
 it("says what to do about an edited copy", () => {
-  const text = describeCopyProblem({ kind: "edited", file: firstCopy.file, line: 7 });
+  const text = describeCopyProblem({ kind: "edited", file: firstCopy.file, line: 7 }, "accounts");
   expect(text).toContain("line 7");
   expect(text).toContain("Restore the file");
   expect(text).toContain("a migration of your own");
+});
+
+it.each(["accounts", "billing"])("names the command and the package %s", (name) => {
+  expect(describeCopyProblem({ kind: "missing", file: "0001_first.sql" }, name)).toContain(`Run "emk-${name} copy".`);
+  expect(describeCopyProblem({ kind: "unknown", file: "0002_more.sql" }, name)).toContain(`this version of @emk/${name}.`);
 });

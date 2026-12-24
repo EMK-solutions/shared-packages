@@ -15,6 +15,7 @@ export default defineConfig({
   dts: true,
   clean: true,
   copy: ["sql"],
-  // Copies no other package into dist/. An import that is not a dependency or a peer fails the build.
+  // Copies no installed package into dist/. An import that is not a dependency or a peer fails the build. The shared
+  // command of @emk/sql-tools is source of this workspace, so it is built like the files here.
   deps: { onlyBundle: [] },
 });

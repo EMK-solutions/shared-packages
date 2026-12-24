@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { installAccounts, readDifferences } from "../testing/install";
-import { actingAs, createTestDatabase, createUser, errorCode, type TestDatabase } from "../testing/test-database";
+import { actingAs, createTestDatabase, createUser, errorCode, type TestDatabase } from "@emk/sql-tools/testing/test-database";
 
 const INSUFFICIENT_PRIVILEGE = "42501";
 const NULL_NOT_ALLOWED = "22004";

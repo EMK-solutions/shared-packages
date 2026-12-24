@@ -7,7 +7,7 @@ import {
   readDifferences,
   readGrants,
 } from "../testing/install";
-import { createTestDatabase, createUser, type TestDatabase } from "../testing/test-database";
+import { createTestDatabase, createUser, type TestDatabase } from "@emk/sql-tools/testing/test-database";
 
 const TABLES = ["tenants", "tenant_members", "workspaces", "workspace_members"];
 
