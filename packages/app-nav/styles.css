@@ -1,0 +1,3 @@
+/* The classes of the panel. The app's stylesheet imports Tailwind and the theme of @emk/ui-kit first, which brings the classes of the controls. */
+@source "./panel";
+@source "./ui";
