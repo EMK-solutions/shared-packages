@@ -10,7 +10,7 @@ const CONFIG: AuthSiteConfig = {
   allowedReturnOrigins: ["https://workflows.example.com"],
   providers: ["google", "github"],
   emailSignIn: true,
-  signUpEnabled: true,
+  signUpEnabled: false,
   landingUrl: LANDING,
   paths: {
     login: "/en/auth/login",
@@ -134,6 +134,23 @@ describe("createAuthActions", () => {
     const refused = vi.fn().mockResolvedValue({ data: {}, error: { name: "AuthApiError", status, code } });
     const actions = actionsWith("signInWithOtp", refused);
     await expect(actions.sendEmailCode({ email: ACCOUNT.email })).resolves.toEqual({ ok: true, value: null });
+  });
+
+  it("creates an account for a new address only while sign-up is on", async () => {
+    const { actions, call } = siteWith({ signUpEnabled: true }, "signInWithOtp");
+    await expect(actions.sendEmailCode({ email: ACCOUNT.email })).resolves.toEqual({ ok: true, value: null });
+    expect(call).toHaveBeenCalledExactlyOnceWith({ email: ACCOUNT.email, options: { shouldCreateUser: true } });
+  });
+
+  it.each([
+    { code: "over_email_send_rate_limit", status: 429, answer: { ok: false, error: "rateLimited" } },
+    { code: "email_address_not_authorized", status: 400, answer: { ok: false, error: "unexpected" } },
+    { code: "otp_disabled", status: 422, answer: { ok: true, value: null } },
+    { code: "signup_disabled", status: 422, answer: { ok: true, value: null } },
+  ])("while sign-up is on, $code gives an answer that fits every address", async ({ code, status, answer }) => {
+    const { actions, call } = siteWith({ signUpEnabled: true }, "signInWithOtp");
+    call.mockResolvedValue({ data: {}, error: { name: "AuthApiError", status, code } });
+    await expect(actions.sendEmailCode({ email: ACCOUNT.email })).resolves.toEqual(answer);
   });
 
   it("names the limit per network address when sending a code, because it shows nothing about the address", async () => {

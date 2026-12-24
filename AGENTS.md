@@ -65,8 +65,8 @@ An app can use a change before its release. It gets the same files as a release 
 
    ```yaml
    overrides:
-     "@emk/ui-kit": file:<folder>/emk-ui-kit-0.1.0.tgz
-     "@emk/auth": file:<folder>/emk-auth-0.1.0.tgz
+     "@emk/ui-kit": file:<folder>/emk-ui-kit-<version>.tgz
+     "@emk/auth": file:<folder>/emk-auth-<version>.tgz
    ```
 
 3. Take the `overrides` out again and run `pnpm install` before you commit in the app.

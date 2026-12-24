@@ -5,6 +5,8 @@
   "logIn": {
     "title": "Log in",
     "choose": "Choose how to log in.",
+    "titleWithSignUp": "Log in or sign up",
+    "chooseWithSignUp": "New here? You get an account when you first log in.",
     "submit": "Log in",
     "submitting": "Logging in…",
     "or": "or",
@@ -23,6 +25,8 @@
     "field": "Code from the email",
     "resend": "Send a new code",
     "resent": "If an account uses {email}, we sent a new code.",
+    "sentWithSignUp": "We sent a code to {email}. It works once, for {minutes} minutes.",
+    "resentWithSignUp": "We sent a new code to {email}.",
     "otherAddress": "Use another address",
     "hint": "No email after a few minutes? Look in the spam folder, or send a new code."
   },

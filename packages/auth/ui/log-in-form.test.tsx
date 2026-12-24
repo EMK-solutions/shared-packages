@@ -211,6 +211,27 @@ describe("LogInForm with a code from an email", () => {
   });
 });
 
+describe("LogInForm with sign-up", () => {
+  const config = { ...TEST_CONFIG, signUpEnabled: true };
+
+  it("says that a new person gets an account, and that every address got a code", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    renderAuth(<LogInForm actions={fakeAuthActions()} config={config} next={NEXT} onSignedIn={vi.fn()} />);
+    expect(screen.getByText("Log in or sign up")).toBeTruthy();
+    expect(screen.getByText("New here? You get an account when you first log in.")).toBeTruthy();
+    await sendCode(userEvent.setup());
+    expect(screen.getByText(`We sent a code to ${EMAIL}. It works once, for 10 minutes.`)).toBeTruthy();
+    vi.setSystemTime(Date.now() + 60_000);
+    await userEvent.click(screen.getByRole("button", { name: "Send a new code" }));
+    expect(await screen.findByText(`We sent a new code to ${EMAIL}.`)).toBeTruthy();
+  });
+
+  it("does not promise an account while sign-up is off", () => {
+    renderForm(fakeAuthActions());
+    expect(screen.queryByText(/sign up|new here/i)).toBeNull();
+  });
+});
+
 describe("LogInForm", () => {
   it("has no password field, and no sign-up link even when sign-up is on", () => {
     const config = { ...TEST_CONFIG, signUpEnabled: true };

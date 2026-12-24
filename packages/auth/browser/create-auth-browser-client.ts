@@ -7,6 +7,11 @@ export interface AuthBrowserClientOptions {
   url: string;
   publishableKey: string;
   cookieDomain?: string;
+  /**
+   * The name of the session cookie. By default it comes from the host of the project address. Cookies ignore the port,
+   * so two sites on one host with two local projects need two names. Give both clients the same one.
+   */
+  cookieName?: string;
 }
 
 export interface LocalSignOut {
@@ -44,19 +49,20 @@ function announceSignedOut(channelName: string): void {
  * The one browser client of a page: later calls return the first client.
  * It never signs in from a URL by itself. A page reads the link and calls an action.
  */
-export function createAuthBrowserClient({ url, publishableKey, cookieDomain }: AuthBrowserClientOptions): AuthBrowserClient {
+export function createAuthBrowserClient(options: AuthBrowserClientOptions): AuthBrowserClient {
+  const { url, publishableKey, cookieDomain, cookieName } = options;
   if (!url || !publishableKey) {
     throw new Error("Missing Supabase settings: createAuthBrowserClient needs the project URL and the publishable key.");
   }
   const secure = typeof window !== "undefined" && window.location.protocol === "https:";
   const cookieOptions = authCookieOptions({ domain: cookieDomain, secure });
   const client = createBrowserClient(url, publishableKey, {
-    cookieOptions,
+    cookieOptions: { ...cookieOptions, ...(cookieName ? { name: cookieName } : {}) },
     isSingleton: true,
     auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   });
 
-  const sessionName = sessionCookieName(url);
+  const sessionName = cookieName || sessionCookieName(url);
   let stopWatching = (): void => undefined;
 
   function dropSession(): void {

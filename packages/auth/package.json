@@ -1,6 +1,6 @@
 {
   "name": "@emk/auth",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Shared sign-in: forms and texts, sign-in actions, Supabase client factories, return-address checks, email links and cookie options. Knows no Next.js and no router.",

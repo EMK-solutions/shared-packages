@@ -25,7 +25,7 @@ export interface LogInFormProps {
   codeSentTo?: string;
 }
 
-/** Google, GitHub, then a code from an email. Nobody logs in with a password, and a code never creates an account. */
+/** Google, GitHub, then a code from an email. Nobody logs in with a password. The same card signs a new person up when the site allows it. */
 export function LogInForm(props: LogInFormProps): React.JSX.Element {
   const { actions, config, next, onSignedIn, startWithEmail, codeSentTo } = props;
   const t = useTranslations("auth");
@@ -72,7 +72,10 @@ export function LogInForm(props: LogInFormProps): React.JSX.Element {
   }
 
   return (
-    <AuthCard title={t("logIn.title")} description={t("logIn.choose")}>
+    <AuthCard
+      title={t(config.signUpEnabled ? "logIn.titleWithSignUp" : "logIn.title")}
+      description={t(config.signUpEnabled ? "logIn.chooseWithSignUp" : "logIn.choose")}
+    >
       <SignInOptions
         config={config}
         disabled={pending || code.sending}
@@ -90,6 +93,7 @@ export function LogInForm(props: LogInFormProps): React.JSX.Element {
         ) : (
           <EmailCodeEntry
             email={code.sentTo}
+            signUpEnabled={config.signUpEnabled}
             sentAt={code.sentAt}
             pending={pending}
             error={showsCodeError ? emailError : null}

@@ -7,7 +7,7 @@ The sign-in code that several apps share. It is one package, so the forms and th
 ```
 core/       # Site config type, the check of an offered provider (offered-methods.ts), return-address check, auth URLs, email links, email codes (email-code.ts), error keys, cookie options
 browser/    # Browser client factory, removal of the stored session
-server/     # Server client factory
+server/     # Server client factory, the work of the callback page (callback-redirect.ts)
 actions/    # createAuthActions, createAccountActions (ways to log in of a signed-in person), signOut
 messages/   # en.json, fr.json, index.ts
 ui/         # The log-in card with the two steps of a code (email-code-request.tsx, email-code-entry.tsx, use-email-code.ts) and the email link panels, "use client". No password form: nobody has a password
