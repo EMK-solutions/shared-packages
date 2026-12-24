@@ -34,6 +34,8 @@ function readArguments(args: readonly string[]): { command: string | undefined; 
     options: { dir: { type: "string", default: DEFAULT_DIR }, help: { type: "boolean", default: false } },
     allowPositionals: true,
   });
+  // An empty name, for example of an unset variable, would mean the current folder.
+  if (values.dir.trim() === "") throw new Error("--dir needs the name of a folder.");
   return { command: positionals.length === 1 ? positionals[0] : undefined, dir: values.dir, help: values.help };
 }
 

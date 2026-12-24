@@ -117,7 +117,7 @@ Do not use `pnpm link`. The app would then have two copies of `react` and `use-i
 
 4. Check the release: `gh release view <tag> --json isImmutable,assets` shows `true` and one file.
 
-A failed run made no release: fix the cause on `main`, delete the tag, and tag again. A published release is never repaired or replaced: apps store its checksum. Make a new version.
+A failed run made no release. First delete the tag, on GitHub with `git push origin :<tag>` and in your clone with `git tag -d <tag>`. Then fix the cause on `main` and tag again. The tag goes first, because the SQL check compares with every tag: while it is there, a corrected SQL file counts as a changed release. A published release is never repaired or replaced: apps store its checksum. Make a new version.
 
 `scripts/release/release-rules.mjs` holds the checks of a tag. A release has three jobs. `pack` compares the SQL with the earlier releases and makes the package file, with the packages of the lockfile only. `test` runs the database tests and tries the file in the empty apps, which have no lockfile, so nothing from that job reaches the release. `release` may write to the repository, so it runs no code from it.
 

@@ -1,6 +1,12 @@
 import type pg from "pg";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createExistingTables, installAccounts, readDifferences, readGrants } from "../testing/install";
+import {
+  createExistingTables,
+  installAccounts,
+  installStatementByStatement,
+  readDifferences,
+  readGrants,
+} from "../testing/install";
 import { createTestDatabase, createUser, type TestDatabase } from "../testing/test-database";
 
 const TABLES = ["tenants", "tenant_members", "workspaces", "workspace_members"];
@@ -163,6 +169,71 @@ describe("a difference stops the file and undoes it", () => {
       "index tenants_name_idx on tenants",
     ],
     [
+      "a unique index on an expression with a column of the package",
+      "create unique index tenants_name_idx on public.tenants (lower(name))",
+      "index tenants_name_idx on tenants",
+    ],
+    [
+      "a unique index that only includes the primary key",
+      "create unique index tenants_name_idx on public.tenants (name) include (id)",
+      "index tenants_name_idx on tenants",
+    ],
+    [
+      "a unique constraint that only includes the primary key",
+      "alter table public.tenants add constraint tenants_name_key unique (name) include (id)",
+      "constraint tenants_name_key on tenants",
+    ],
+    [
+      "a unique index with a column of the package only in its condition",
+      "create unique index workspaces_color_idx on public.workspaces (color) where name = 'Workspace'",
+      "index workspaces_color_idx on workspaces",
+    ],
+    [
+      "a unique index on a function of the whole row",
+      `create function public.label(public.tenants) returns text language sql immutable as 'select $1.name';
+      create unique index tenants_label_idx on public.tenants (public.label(tenants))`,
+      "index tenants_label_idx on tenants",
+    ],
+    [
+      "a unique index that a foreign key of the same table uses",
+      `create unique index tenants_name_idx on public.tenants (name);
+      alter table public.tenants add column parent_name text references public.tenants (name)`,
+      "index tenants_name_idx on tenants",
+    ],
+    [
+      "an exclusion on a column of the package",
+      "alter table public.tenants add constraint tenants_name_excl exclude using btree (name with =)",
+      "constraint tenants_name_excl on tenants",
+    ],
+    [
+      "an exclusion on an expression with a column of the package",
+      "alter table public.tenants add constraint tenants_name_excl exclude using btree (lower(name) with =)",
+      "constraint tenants_name_excl on tenants",
+    ],
+    [
+      "an exclusion with a column of the package only in its condition",
+      `alter table public.workspaces add constraint workspaces_color_excl
+        exclude using btree (color with =) where (name = 'Workspace')`,
+      "constraint workspaces_color_excl on workspaces",
+    ],
+    [
+      "a check on a column of the package",
+      "alter table public.tenants add constraint tenants_name_check check (name <> '')",
+      "constraint tenants_name_check on tenants",
+    ],
+    [
+      "a check on the whole row",
+      "alter table public.tenants add constraint tenants_row_check check (tenants is not null)",
+      "constraint tenants_row_check on tenants",
+    ],
+    [
+      "a foreign key with only columns of the package",
+      `create table public.names (name text primary key);
+      insert into public.names values ('First'), ('Second');
+      alter table public.tenants add constraint tenants_name_fkey foreign key (name) references public.names (name)`,
+      "constraint tenants_name_fkey on tenants",
+    ],
+    [
       "a required column of the app without a default",
       "alter table public.workspaces alter column color drop default",
       "column workspaces.color",
@@ -180,6 +251,30 @@ describe("a difference stops the file and undoes it", () => {
     expect(await readGrants(migrator)).toEqual(grants);
     expect(await newFunctions()).toEqual([]);
   });
+});
+
+it("lists the differences when a helper function is missing", async () => {
+  await migrator.query("drop function public.is_tenant_member(uuid) cascade");
+  const grants = await readGrants(migrator);
+  expect(await itemsOfFailedInstall()).toEqual([
+    "execute of is_tenant_member(uuid)",
+    "function is_tenant_member(uuid)",
+    'policy "Tenant members read tenant members" on tenant_members',
+    'policy "Tenant members read tenants" on tenants',
+  ]);
+  expect(await readGrants(migrator)).toEqual(grants);
+});
+
+it("does not say that nothing was changed when it ran without a transaction", async () => {
+  await migrator.query("alter table public.tenants drop column created_at");
+  const errors = await installStatementByStatement(migrator);
+  expect(errors).toHaveLength(2);
+  expect(errors[0]).toContain("Run this file in one transaction");
+  expect(errors[1]).toContain("- column tenants.created_at\n");
+  expect(errors[1]).toContain("The file did not run in one transaction, so what it changed stays.");
+  expect(errors[1]).not.toContain("Nothing was changed");
+  // It did change something.
+  expect(await newFunctions()).toEqual(["accounts_schema_differences", "ensure_personal_workspace"]);
 });
 
 describe("an app may add", () => {
@@ -200,6 +295,32 @@ describe("an app may add", () => {
       "alter table public.workspaces add constraint workspaces_id_tenant_id_key unique (id, tenant_id)",
     ],
     [
+      "a foreign key of its own column together with the primary key",
+      `create table public.teams (id uuid primary key, workspace_id uuid not null, unique (id, workspace_id));
+      alter table public.workspaces add column default_team_id uuid,
+        add foreign key (default_team_id, id) references public.teams (id, workspace_id)`,
+    ],
+    [
+      "a unique index on an expression with the primary key",
+      "create unique index tenants_name_idx on public.tenants (lower(name), id)",
+    ],
+    [
+      "a unique index on an expression with only its own columns",
+      `alter table public.tenants add column code text;
+      create unique index tenants_code_idx on public.tenants (lower(code)) where code <> ''`,
+    ],
+    [
+      "unique rules on its own column that include a column of the package",
+      `alter table public.tenants add column code text;
+      create unique index tenants_code_idx on public.tenants (code) include (name);
+      alter table public.tenants add constraint tenants_code_key unique (code) include (name)`,
+    ],
+    [
+      "an exclusion on an expression with only its own columns",
+      `alter table public.tenants add column code text,
+        add constraint tenants_code_excl exclude using btree (lower(code) with =)`,
+    ],
+    [
       "a trigger",
       `create trigger app_trigger before insert on public.workspaces
         for each row execute function public.update_updated_at_column()`,
@@ -212,6 +333,9 @@ describe("an app may add", () => {
     await migrator.query(change);
     await installAccounts(migrator);
     expect(await readDifferences(migrator)).toEqual([]);
+    for (let person = 0; person < 2; person++) {
+      await migrator.query("select * from public.ensure_personal_workspace($1)", [await createUser(migrator)]);
+    }
   });
 });
 

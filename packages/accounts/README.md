@@ -51,7 +51,9 @@ The package has the SQL of the account tables as numbered files. The command `em
 pnpm exec emk-accounts copy
 ```
 
-It prints the name of each new file, for example `20270104101500_emk_accounts_0001_accounts.sql`, and writes over no file. Commit the copies. For another folder than `supabase/migrations`, add `--dir <folder>`.
+A new project has no `supabase/migrations` yet. Create the folder first.
+
+The command prints the name of each new file, for example `20270104101500_emk_accounts_0001_accounts.sql`, and writes over no file. Commit the copies. For another folder than `supabase/migrations`, add `--dir <folder>`.
 
 A copy must stay as released. Add the check to the lint script of the app:
 
@@ -82,7 +84,16 @@ It needs Postgres 17 with the roles and the schema `auth` of Supabase. An organi
 | `accounts_schema_differences()` | Lists what differs from the definition of the package |
 | `set_tenants_updated_at`, `set_workspaces_updated_at` | The triggers that keep `updated_at` right |
 
-It also needs the function `update_updated_at_column()`. It creates it when it is missing, and never replaces it.
+It also needs the function `update_updated_at_column()`. It creates it when it is missing, and never replaces it. When it is there and does something else, the file stops. Then change your function in a migration before the copy, so that its body is only this:
+
+```sql
+begin
+  new.updated_at = now();
+  return new;
+end;
+```
+
+Upper case, white space and the settings of the function make no difference.
 
 `0001_accounts.sql` works on a new and on an existing database:
 
@@ -90,7 +101,7 @@ It also needs the function `update_updated_at_column()`. It creates it when it i
 - **All four tables:** it keeps the tables, their rows, policies and triggers, and compares them with the definition. It sets the grants and adds the two last functions of the table above.
 - **One to three of them:** it stops.
 
-When something differs, it stops with a list of what it expected and what it found. The whole file is then undone, so it must run in one transaction. The Supabase CLI does that. If the database has rights to write for `authenticated`, the file takes them away.
+When something differs, it stops with a list of what it expected and what it found. The whole file is then undone, so it must run in one transaction. The Supabase CLI does that. With `psql`, use `psql --single-transaction -v ON_ERROR_STOP=1 -f <file>`. If the database has rights to write for `authenticated`, the file takes them away.
 
 ### Who may do what
 
@@ -100,15 +111,25 @@ When something differs, it stops with a list of what it expected and what it fou
 | `authenticated` | read, only where the person is a member | execute | no |
 | `service_role` | read and write | execute | execute |
 
+A policy of yours that calls `is_tenant_member` or `is_workspace_member` needs `to authenticated`. Without it, the policy also applies to `anon`, and each query of `anon` on that table fails, because `anon` may not execute the function:
+
+```sql
+create policy "Workspace members read notes" on public.notes
+  for select to authenticated using (public.is_workspace_member(workspace_id));
+```
+
 A signed-in person never writes these tables directly. Write them on the server, or in a `security definer` function of the app that checks who calls it.
 
 ### What an app may add
 
 - Columns that allow null or have a default, with checks and foreign keys of their own.
-- Indexes that are not unique, and unique rules that contain the primary key.
+- Foreign keys of your own columns together with columns of the package, for example `(default_team_id, id)` to a table with `(id, workspace_id)`. It allows only a team of the same workspace.
+- Indexes that are not unique, and unique rules with the primary key as a part of their key. After `include` it does not count.
 - Triggers, and tables of its own that point to the four tables.
 
-Not allowed are another policy on the four tables, a unique rule or a check on a column of the package, and a required column without a default. The package could then not add a row, or would no longer decide who reads.
+Not allowed are another policy on the four tables, a unique rule or a check on a column of the package, also in an expression or a condition, a foreign key with only columns of the package, and a required column without a default. The package could then not add a row, or would no longer decide who reads.
+
+Rules on your own columns can stop new accounts too, and the package does not find them. For example, a unique column with a fixed default, or with a value generated from the name, accepts only the first new person. So create two new persons in the database tests of your app, and call `ensure_personal_workspace` for each of them. Both calls must return `is_new` as true.
 
 ## Create a personal workspace
 

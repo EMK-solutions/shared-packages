@@ -61,6 +61,6 @@ describe("copyReleasedFiles", () => {
 
   it("refuses a folder that does not exist", () => {
     const missing = join(dir, "missing");
-    expect(() => copyReleasedFiles({ dir: missing, now: NOW, released: [FIRST] })).toThrow("does not exist");
+    expect(() => copyReleasedFiles({ dir: missing, now: NOW, released: [FIRST] })).toThrow(/does not exist.* or create it\./);
   });
 });

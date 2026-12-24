@@ -25,6 +25,40 @@ export async function installAccounts(migrator: pg.Client, sql: string = readAcc
   }
 }
 
+/** The statements of a file. Knows `--` comments and dollar quotes, not other quotes with a semicolon. */
+export function splitStatements(sql: string): string[] {
+  const statements: string[] = [];
+  let start = 0;
+  let quote: string | null = null;
+  for (const { 0: token, index } of sql.matchAll(/--.*|\$\w*\$|;/g)) {
+    if (quote !== null) {
+      if (token === quote) quote = null;
+    } else if (token.startsWith("$")) {
+      quote = token;
+    } else if (token === ";") {
+      statements.push(sql.slice(start, index + 1).trim());
+      start = index + 1;
+    }
+  }
+  return statements;
+}
+
+/**
+ * Runs the released file as a client does that opens no transaction and goes on after an error.
+ * Returns the messages of all errors.
+ */
+export async function installStatementByStatement(migrator: pg.Client): Promise<string[]> {
+  const errors: string[] = [];
+  for (const statement of splitStatements(readAccountsSql())) {
+    try {
+      await migrator.query(statement);
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : String(error));
+    }
+  }
+  return errors;
+}
+
 /** Creates the account tables as an app could have written them before this package. */
 export async function createExistingTables(migrator: pg.Client): Promise<void> {
   await migrator.query(readFileSync(new URL("./existing-tables.sql", import.meta.url), "utf8"));

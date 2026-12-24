@@ -8,7 +8,7 @@ import { readReleasedFiles, type ReleasedFile } from "./released-files";
 /** Throws when the folder does not exist: the command probably runs in the wrong place. */
 export function requireFolder(dir: string): void {
   if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) {
-    throw new Error(`The folder "${dir}" does not exist. Run the command in the folder of the app, or use --dir.`);
+    throw new Error(`The folder "${dir}" does not exist. Run the command in the folder of the app, use --dir, or create it.`);
   }
 }
 

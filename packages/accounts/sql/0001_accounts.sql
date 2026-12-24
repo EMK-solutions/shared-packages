@@ -140,8 +140,19 @@ grant select on public.tenants, public.tenant_members, public.workspaces, public
 grant select, insert, update, delete
   on public.tenants, public.tenant_members, public.workspaces, public.workspace_members to service_role;
 
-revoke all on function public.is_tenant_member(uuid), public.is_workspace_member(uuid) from public, anon;
-grant execute on function public.is_tenant_member(uuid), public.is_workspace_member(uuid) to authenticated, service_role;
+-- An existing database can lack one of them. The end of this file then lists it with all other differences.
+do $helper_grants$
+declare
+  v_helper regprocedure;
+begin
+  foreach v_helper in array array_remove(array[
+    to_regprocedure('public.is_tenant_member(uuid)'), to_regprocedure('public.is_workspace_member(uuid)')
+  ], null) loop
+    execute format('revoke all on function %s from public, anon', v_helper);
+    execute format('grant execute on function %s to authenticated, service_role', v_helper);
+  end loop;
+end;
+$helper_grants$;
 
 create function public.ensure_personal_workspace(p_user_id uuid)
 returns table (workspace_id uuid, tenant_id uuid, is_new boolean)
@@ -290,18 +301,34 @@ as $body$
     where c.item in (select e.item from expected e)
     group by c.table_id
   ),
-  -- Unique rules and checks of a product. One that contains the primary key cannot refuse a row, so it is fine.
+  -- Unique rules and exclusions of a product. is_on_own: a column of the package decides which rows it refuses, as a
+  -- key, in an expression or in the condition. An included column decides nothing. Postgres records no dependency for
+  -- a whole row, which is column 0 in the stored expression.
+  -- has_key: a unique rule with the primary key as a part of its key cannot refuse a row, so it is fine.
   indexes as (
-    select t.id as table_id, i.indexrelid, i.indisunique, i.indisvalid, i.indkey::int2[] as numbers,
+    select t.id as table_id, i.indexrelid, i.indisunique, i.indisvalid,
       format('index %s on %s', c.relname, t.name) as item, pg_get_indexdef(i.indexrelid) as definition,
+      o.numbers && k.numbers
+        or concat(i.indexprs, i.indpred) ~ ':varattno 0 '
+        or (concat(i.indexprs, i.indpred) <> '' and exists (
+          select 1 from pg_catalog.pg_depend d
+          where d.classid = 'pg_catalog.pg_class'::regclass and d.objid = i.indexrelid
+            and d.refclassid = 'pg_catalog.pg_class'::regclass and d.refobjid = t.id and d.refobjsubid = any (o.numbers)
+        )) as is_on_own,
       exists (
         select 1 from pg_catalog.pg_index p
-        where p.indrelid = t.id and p.indisprimary and p.indkey::int2[] <@ i.indkey::int2[]
+        where p.indrelid = t.id and p.indisprimary and p.indkey::int2[] <@ k.numbers
       ) as has_key,
-      exists (select 1 from pg_catalog.pg_constraint k where k.conindid = i.indexrelid and k.conrelid = t.id) as is_constraint
+      -- A foreign key names the index that it uses too, but does not own it.
+      exists (
+        select 1 from pg_catalog.pg_constraint k
+        where k.conindid = i.indexrelid and k.conrelid = t.id and k.contype in ('p', 'u', 'x')
+      ) as is_constraint
     from account_tables t
     join pg_catalog.pg_index i on i.indrelid = t.id
     join pg_catalog.pg_class c on c.oid = i.indexrelid
+    cross join lateral (select (i.indkey::int2[])[0:i.indnkeyatts - 1] as numbers) k
+    left join own_columns o on o.table_id = t.id
   ),
   found (item, definition) as (
     select c.item, case when c.item in (select e.item from expected e) then c.definition else c.definition || ', and no default' end
@@ -311,19 +338,26 @@ as $body$
     select k.item, k.definition
     from (
       select format('constraint %s on %s', k.conname, t.name) as item, pg_get_constraintdef(k.oid) as definition,
-        k.contype, k.conkey, t.id as table_id, i.has_key
+        case k.contype
+          when 'p' then true
+          when 'u' then i.is_on_own and not i.has_key
+          when 'x' then i.is_on_own
+          -- Column 0 is the whole row.
+          when 'c' then o.numbers && k.conkey or 0 = any (k.conkey)
+          -- With a column of the product in it, the product decides whether the key applies.
+          when 'f' then k.conkey <@ o.numbers
+        end as is_not_allowed
       from account_tables t
       join pg_catalog.pg_constraint k on k.conrelid = t.id and k.contype in ('p', 'u', 'f', 'c', 'x')
-      left join indexes i on i.indexrelid = k.conindid and k.contype = 'u'
+      left join own_columns o on o.table_id = t.id
+      left join indexes i on i.indexrelid = k.conindid and i.table_id = t.id
     ) k
-    left join own_columns o on o.table_id = k.table_id
-    where k.item in (select e.item from expected e) or (o.numbers && k.conkey and not coalesce(k.has_key, false))
+    where k.item in (select e.item from expected e) or k.is_not_allowed
     union all
     select i.item, i.definition || case when i.indisvalid then '' else ' (invalid)' end
     from indexes i
-    left join own_columns o on o.table_id = i.table_id
     where i.item in (select e.item from expected e)
-      or (i.indisunique and not i.is_constraint and not i.has_key and o.numbers && i.numbers)
+      or (i.indisunique and not i.is_constraint and not i.has_key and i.is_on_own)
     union all
     select format('trigger %s on %s', g.tgname, t.name),
       case g.tgenabled when 'O' then 'on: ' else 'not always on: ' end || pg_get_triggerdef(g.oid)
@@ -403,7 +437,9 @@ begin
     into v_differences
   from public.accounts_schema_differences();
   if v_differences is not null then
-    raise exception 'The account tables differ from @emk/accounts. Nothing was changed.%', v_differences;
+    raise exception 'The account tables differ from @emk/accounts. %',
+      case when current_setting('emk_accounts.transaction', true) = 'open' then 'Nothing was changed.'
+        else 'The file did not run in one transaction, so what it changed stays.' end || v_differences;
   end if;
 end;
 $verify$;

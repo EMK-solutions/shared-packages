@@ -80,6 +80,20 @@ it.each(["copy", "check"])("%s refuses a folder that does not exist", (command) 
   expect(run(command, "--dir", "missing")).toMatchObject({ code: 1, error: expect.stringContaining("does not exist") });
 });
 
+it.each([
+  [["copy", "--dir", ""]],
+  [["copy", "--dir="]],
+  [["copy", "--dir", " "]],
+  [["check", "--dir", ""]],
+])("refuses an empty folder name in %j", (args) => {
+  expect(run(...args)).toMatchObject({
+    code: 1,
+    log: "",
+    error: expect.stringContaining("--dir needs the name of a folder."),
+  });
+  expect(readdirSync(cwd)).toEqual(["supabase"]);
+});
+
 it.each([[[]], [["remove"]], [["copy", "check"]], [["copy", "--force"]], [["copy", "--dir"]]])(
   "prints the usage as an error for %j",
   (args) => {

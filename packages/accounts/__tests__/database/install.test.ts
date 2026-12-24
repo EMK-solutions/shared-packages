@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ORGANIZATION_ROLES, WORKSPACE_ROLES } from "../../core/roles";
 import { installAccounts, readAccountsSql, readDifferences, readGrants, readObjects } from "../testing/install";
 import {
+  actingAs,
   createTestDatabase,
   createUser,
   errorCode,
@@ -11,6 +12,7 @@ import {
 } from "../testing/test-database";
 
 const DUPLICATE_FUNCTION = "42723";
+const INSUFFICIENT_PRIVILEGE = "42501";
 const TABLES = ["tenant_members", "tenants", "workspace_members", "workspaces"];
 const FUNCTIONS = [
   "accounts_schema_differences()",
@@ -115,6 +117,21 @@ it("stops at a second run, and the data and the grants stay", async () => {
   expect(await readData()).toEqual(data);
   expect(await readGrants(migrator)).toEqual(grants);
   await expectInstalled();
+});
+
+describe("accounts_schema_differences", () => {
+  it("runs for service_role", async () => {
+    await installAccounts(migrator);
+    const postgres = await database.connect();
+    expect(await actingAs(postgres, "service_role", null, () => readDifferences(postgres))).toEqual([]);
+  });
+
+  it.each(["anon", "authenticated"] as const)("does not run for %s", async (role) => {
+    await grantNewObjectsAutomatically(migrator);
+    await installAccounts(migrator);
+    const postgres = await database.connect();
+    expect(await errorCode(actingAs(postgres, role, null, () => readDifferences(postgres)))).toBe(INSUFFICIENT_PRIVILEGE);
+  });
 });
 
 it.each(["tenants", "workspaces"])("sets updated_at when a row of %s changes", async (table) => {
