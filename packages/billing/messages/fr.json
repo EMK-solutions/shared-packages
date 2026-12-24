@@ -1,5 +1,5 @@
 {
-  "used": "{used} crédits mensuels utilisés sur {total}",
+  "used": "Crédits mensuels utilisés\u00a0: {used} sur {total}",
   "bar": "Crédits mensuels utilisés",
   "left": "Crédits restants",
   "reserved": "Réservés pour les opérations en cours",

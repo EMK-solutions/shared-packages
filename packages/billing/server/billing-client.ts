@@ -1,8 +1,9 @@
-/** The part of a Supabase client that is needed. */
+/** The part of a Supabase client that is needed. A client with the generated types of a database fits too. */
 export interface BillingClient {
   rpc(
     name: string,
-    args: Record<string, unknown>,
+    // Optional, because it is so in a client with generated types, which otherwise would not fit.
+    args?: Record<string, unknown>,
   ): PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>;
 }
 

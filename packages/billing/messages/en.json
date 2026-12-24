@@ -1,5 +1,5 @@
 {
-  "used": "{used} of {total} monthly credits used",
+  "used": "Monthly credits used: {used} of {total}",
   "bar": "Monthly credits used",
   "left": "Credits left",
   "reserved": "Reserved for work in progress",

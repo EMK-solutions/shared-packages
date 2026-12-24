@@ -109,6 +109,35 @@ describe("settleUsage", () => {
     expect(answer).toEqual({ kind: "failed", code: "P0002" });
   });
 
+  it.each<[string, { organizationId?: string; credits?: number; costMicros?: number }, string]>([
+    ["an organization that does not exist", { organizationId: randomUUID() }, "23503"],
+    ["too many credits", { credits: 2e12 }, "22023"],
+    ["negative credits", { credits: -1 }, "22023"],
+    ["a negative cost", { costMicros: -1 }, "23514"],
+    ["an id that is not a UUID", { organizationId: "organization" }, "22P02"],
+    ["half a credit", { credits: 0.5 }, "22P02"],
+    ["credits above a bigint", { credits: 1e20 }, "22003"],
+  ])("fails for %s, and changes nothing", async (_name, values, code) => {
+    await reserveUsage(server, request());
+    const answer = await settleUsage(server, { organizationId, operationKey: "a", credits: 13, costMicros: 5, ...values });
+    expect(answer).toEqual({ kind: "failed", code });
+    expect(await settleUsage(server, { organizationId, operationKey: "a", credits: 13, costMicros: 5 })).toMatchObject({ kind: "settled" });
+  });
+
+  it("can be repeated after a call that waited too long", async () => {
+    await reserveUsage(server, request());
+    const [holder, impatient] = [await database.connect(), await database.connect()];
+    await impatient.query("set statement_timeout = '200ms'");
+    await impatient.query("set role service_role");
+    const result = { organizationId, operationKey: "a", credits: 13, costMicros: 5 };
+    await holder.query("begin");
+    await holder.query("select 1 from public.billing_accounts where tenant_id = $1 for update", [organizationId]);
+    expect(await settleUsage(apiClient(impatient), result)).toEqual({ kind: "failed", code: "57014" });
+    await holder.query("rollback");
+    expect(await readLedger()).toEqual([]);
+    expect(await settleUsage(apiClient(impatient), result)).toEqual({ kind: "settled", creditsLeft: 87 });
+  });
+
   it("books on the organization when the workspace is deleted at the same moment", async () => {
     await reserveUsage(server, request());
     const deleting = await database.connect();
@@ -165,6 +194,11 @@ describe("readUsageSummary", () => {
   it("gives nothing to a person of another organization", async () => {
     const other = await createOrganization(postgres);
     expect(await readSummary(other.userId)).toEqual({ kind: "ready", summary: null });
+  });
+
+  it("fails without a signed-in person", async () => {
+    const answer = await actingAs(postgres, "anon", null, () => readUsageSummary(apiClient(postgres), organizationId));
+    expect(answer).toEqual({ kind: "failed", code: "42501" });
   });
 
   it("fails with the service role, which may not call it", async () => {

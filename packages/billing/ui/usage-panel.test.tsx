@@ -30,21 +30,27 @@ function readBar(): { name: string | null; value: number; width: string; color: 
 
 describe("UsagePanel", () => {
   it("shows an organization that used nothing", () => {
-    expect(show({})).toEqual(["0 of 3,000 monthly credits used", "Credits left | 3,000", "New monthly credits come on February 1."]);
+    expect(show({})).toEqual(["Monthly credits used: 0 of 3,000", "Credits left | 3,000", "New monthly credits come on February 1."]);
     expect(readBar()).toEqual({ name: "Monthly credits used", value: 0, width: "0%", color: "bg-primary" });
   });
 
   it("shows it in French", () => {
     expect(show({}, "fr")).toEqual([
-      "0 crédits mensuels utilisés sur 3 000",
+      "Crédits mensuels utilisés\u00a0: 0 sur 3 000",
       "Crédits restants | 3 000",
       "De nouveaux crédits mensuels arrivent le 1er février.",
     ]);
     expect(readBar().name).toBe("Crédits mensuels utilisés");
   });
 
+  it("fits one credit in both languages", () => {
+    expect(show({ monthlyCredits: 1, creditsLeft: 1 })[0]).toBe("Monthly credits used: 0 of 1");
+    cleanup();
+    expect(show({ usedCredits: 1, creditsLeft: 2999 }, "fr")[0]).toBe("Crédits mensuels utilisés\u00a0: 1 sur 3 000");
+  });
+
   it("shows half of the allowance", () => {
-    expect(show({ usedCredits: 1500, creditsLeft: 1500 })[0]).toBe("1,500 of 3,000 monthly credits used");
+    expect(show({ usedCredits: 1500, creditsLeft: 1500 })[0]).toBe("Monthly credits used: 1,500 of 3,000");
     expect(readBar()).toMatchObject({ value: 50, width: "50%", color: "bg-primary" });
   });
 
@@ -55,7 +61,7 @@ describe("UsagePanel", () => {
 
   it("shows an allowance that is exactly used up", () => {
     expect(show({ usedCredits: 3000, creditsLeft: 0 })).toEqual([
-      "3,000 of 3,000 monthly credits used",
+      "Monthly credits used: 3,000 of 3,000",
       "Credits left | 0",
       "New monthly credits come on February 1.",
       "The credits are used up. New ones come on February 1.",
@@ -65,7 +71,7 @@ describe("UsagePanel", () => {
 
   it("shows the real numbers above the allowance, and the bar stays full", () => {
     expect(show({ usedCredits: 4200, creditsLeft: 0, onLimit: "warn" }, "fr")).toEqual([
-      "4 200 crédits mensuels utilisés sur 3 000",
+      "Crédits mensuels utilisés\u00a0: 4 200 sur 3 000",
       "Crédits restants | 0",
       "De nouveaux crédits mensuels arrivent le 1er février.",
       "Les crédits de ce mois sont épuisés. Tout continue de fonctionner.",
@@ -74,13 +80,13 @@ describe("UsagePanel", () => {
   });
 
   it("shows an allowance of 0", () => {
-    expect(show({ monthlyCredits: 0, creditsLeft: 0 })).toEqual(["0 of 0 monthly credits used", "Credits left | 0", "The credits are used up."]);
+    expect(show({ monthlyCredits: 0, creditsLeft: 0 })).toEqual(["Monthly credits used: 0 of 0", "Credits left | 0", "The credits are used up."]);
     expect(readBar()).toMatchObject({ value: 100, color: "bg-current text-destructive" });
   });
 
   it("shows an allowance of 0 with prepaid credits as not used up", () => {
     expect(show({ monthlyCredits: 0, creditsLeft: 50, prepaidCreditsLeft: 50 })).toEqual([
-      "0 of 0 monthly credits used",
+      "Monthly credits used: 0 of 0",
       "Credits left | 50",
       "Prepaid credits left | 50",
     ]);
@@ -98,7 +104,7 @@ describe("UsagePanel", () => {
       prepaidExpiresAt: "2027-03-15T09:30:00.123456+00:00",
     };
     expect(show(values)).toEqual([
-      "3,000 of 3,000 monthly credits used",
+      "Monthly credits used: 3,000 of 3,000",
       "Credits left | 1,760",
       "Reserved for work in progress | 40",
       "Prepaid credits left | 1,800",

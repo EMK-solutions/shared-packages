@@ -14,6 +14,12 @@ pnpm add \
 
 `@emk/accounts` brings the tables of the organizations, which the SQL needs. The code of the two packages does not depend on each other. An app that shows the panel also installs `react` 19 and `use-intl` 4. They are optional peers, so a server needs neither.
 
+The panel also needs Tailwind CSS 4 and a theme. That is either the one of [`@emk/ui-kit`](../ui-kit/README.md), or [an own theme with the same color names](#show-the-usage):
+
+```bash
+pnpm add https://github.com/EMK-solutions/shared-packages/releases/download/ui-kit-v0.1.1/emk-ui-kit-0.1.1.tgz react-dom
+```
+
 Then:
 
 1. [Copy the SQL](#copy-the-sql) of both packages, `accounts` first.
@@ -33,7 +39,7 @@ Then:
 | `@emk/billing/messages` | `usageMessagesFor(locale)`, the texts of both in English and French |
 | `@emk/billing/styles.css` | Tells Tailwind where the classes of both are |
 
-`core/`, `server/` and `messages/` import no package. A `SupabaseClient` is a `BillingClient`. Only `ui/` needs `react` and `use-intl`, which the app installs.
+`core/`, `server/` and `messages/` import no package. A `SupabaseClient` is a `BillingClient`, also with the generated types of a database. Only `ui/` needs `react` and `use-intl`, which the app installs.
 
 ## Credits
 
@@ -84,7 +90,18 @@ An operation is one paid request, such as a model call. The server chooses its k
 | `release_usage` | After a request that cost nothing | Gives the reserved credits back |
 | `record_usage` | After a request without a reservation | Adds the row in the ledger. For an app that only warns. A reservation with the same key ends |
 
-On a server, with a client of `service_role`:
+The functions wait as long as the client does. A Supabase client has no limit of its own, so give it one. Use it only on a server, because it has the key of `service_role`:
+
+```ts
+import { createClient } from "@supabase/supabase-js";
+
+const supabase = createClient(supabaseUrl, secretKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+  global: { fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(3_000) }) },
+});
+```
+
+The limit is for one call. `settleUsage` can make two, so here it takes at most 6 seconds.
 
 ```ts
 import { releaseUsage, reserveUsage, settleUsage } from "@emk/billing/server/operations";
@@ -104,16 +121,42 @@ if (reservation.kind === "refused") return limitReached(reservation.creditsLeft)
 
 // The paid request. When it fails and cost nothing: await releaseUsage(supabase, operation)
 
-const answer = await settleUsage(supabase, {
+await settle({
   ...operation,
   credits: 13,
   costMicros: 12_300, // or null when it is not known
   details: { model: "small" },
 });
-if (answer.kind === "failed") logNotSettled(operation, answer.code);
 ```
 
-None of these functions throws. An answer `failed` has the `code` of the [error](#errors), or a code of the Supabase API, which starts with `PGRST`. The code is null when no answer came or it had another shape. Then the call may have worked. Repeat `settleUsage` and `releaseUsage`, which is safe. After `reserveUsage`, call `releaseUsage`, or the credits stay reserved until the reservation expires.
+The money is spent then, so `settle` tries more than once:
+
+```ts
+import { settleUsage, type UsageResult } from "@emk/billing/server/operations";
+import { setTimeout as sleep } from "node:timers/promises";
+
+/** The same call would fail again: a wrong value, no organization, or no reservation. */
+const FINAL_CODE = /^(22|23)|^P0002$/;
+
+async function settle(result: UsageResult): Promise<void> {
+  let code: string | null = null;
+  for (const wait of [0, 1_000, 3_000]) {
+    await sleep(wait);
+    const answer = await settleUsage(supabase, result);
+    if (answer.kind === "settled") return;
+    code = answer.code;
+    if (code !== null && FINAL_CODE.test(code)) break;
+  }
+  logNotSettled(result, code);
+}
+```
+
+None of these functions throws. An answer `failed` has the `code` of the [error](#errors), or a code of the Supabase API, which starts with `PGRST`. The code is null when no answer came in time or it had another shape. Then the call may have worked.
+
+- **Repeat `settleUsage` after every failure** except `23503`, `P0002`, `23514` and the codes that start with `22`, such as `22023` and `22P02`. There the same call fails again. Repeating is always safe, because a key is booked once. A failed call can have waited too long for a lock: it ends with `57014`, nothing is booked, and the next call works.
+- **An operation that is not settled** keeps its reservation, so it can still be settled later, also after the reservation expired.
+- **`releaseUsage`** can be repeated in the same way.
+- **After a failed `reserveUsage`** with the code null, call `releaseUsage`, or the credits can stay reserved until the reservation expires.
 
 `record_usage` and the functions that set limits and grant credits have no TypeScript. Call them in SQL or with `supabase.rpc`.
 
@@ -129,13 +172,16 @@ A call that fails changes nothing.
 
 | Code | Meaning |
 |---|---|
+| `22P02` | An id is not a UUID, or credits or a cost are not a whole number |
 | `22023` | An amount is too large, a reservation is not for 1 second to 1 day, or the end of prepaid credits is infinity. In `settle_usage` and `record_usage` also negative or missing credits |
 | `23502` | A key, a feature or a reason is missing. In `reserve_usage` and `grant_credits` also the credits |
 | `23503` | The organization or the person does not exist, or the workspace is not in the organization |
 | `23505` | `reserve_usage`: the key was used already |
 | `23514` | `reserve_usage` and `grant_credits`: the credits are 0 or less. `record_usage` and `settle_usage`: the cost is negative |
 | `25001` | The transaction has another isolation level than `read committed` |
+| `42501` | The client has the wrong role. `usage_summary` needs a signed-in person, all others `service_role` |
 | `55000` | `set_billing_defaults` was never called |
+| `57014` | The call took longer than the database allows, for example because it waited for a lock. The same call can work later |
 | `P0002` | `settle_usage`: there is no reservation, for example because it was released |
 
 ## Allowance, prepaid credits and months
@@ -160,13 +206,13 @@ select public.grant_credits('<organization>', 'support-2027-01-a', 1000, null, '
 
 A key works once in an organization. A repeated call returns false and changes nothing, also with other values.
 
-A member reads the usage with `readUsageSummary(supabase, organizationId)`, with the client of the signed-in person. `summary` is null for everybody else, and before the defaults are set.
+A member reads the usage with `readUsageSummary(supabase, organizationId)`, with the client of the signed-in person. `summary` is null for a person who is not a member, and before the defaults are set. Without a signed-in person, the answer is `failed` with the code `42501`.
 
 It calls `usage_summary`, which has one row: `on_limit`, `monthly_credits`, `used_credits`, `used_prepaid_credits`, `reserved_credits`, `prepaid_credits_left`, `credits_left`, `resets_at` and `prepaid_expires_at`, the next end of prepaid credits that are left. The guest of a workspace gets no row.
 
 ## Show the usage
 
-The app imports the styles after Tailwind CSS 4 and a theme with the color names of `@emk/ui-kit`:
+The app imports the styles after Tailwind CSS 4 and a theme. With the theme of `@emk/ui-kit`:
 
 ```css
 @import "tailwindcss";
@@ -174,7 +220,19 @@ The app imports the styles after Tailwind CSS 4 and a theme with the color names
 @import "@emk/billing/styles.css";
 ```
 
-It gives the texts under the name `usage`. The components run in the browser:
+An own theme sets these colors with `@theme`:
+
+| Color | Used for |
+|---|---|
+| `--color-foreground` | Texts |
+| `--color-muted-foreground` | Labels and dates |
+| `--color-muted` | The track of the bar and the background of the notice |
+| `--color-border` | The border of the notice |
+| `--color-primary` | The bar |
+| `--color-destructive` | The bar when nothing is left |
+| `--text-color-destructive` | The same bar, when it is set. Without it, `--color-destructive` counts. For a dark page, choose a red with a contrast of 3:1 or more to the track and the page |
+
+The app gives the texts under the name `usage`. The components run in the browser:
 
 ```tsx
 "use client";

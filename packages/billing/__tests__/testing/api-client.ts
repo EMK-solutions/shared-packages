@@ -7,7 +7,7 @@ import type { BillingClient } from "../../server/billing-client";
  */
 export function apiClient(client: pg.Client): BillingClient {
   return {
-    async rpc(name, args) {
+    async rpc(name, args = {}) {
       const names = Object.keys(args);
       const parameters = names.map((parameter, index) => `${pg.escapeIdentifier(parameter)} => $${index + 1}`).join(", ");
       const call = `public.${pg.escapeIdentifier(name)}(${parameters})`;
