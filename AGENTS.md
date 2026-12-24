@@ -33,7 +33,15 @@ pnpm test:packages   # Packs the packages and tries them in empty apps. See "Pac
 pnpm sync:exports    # Writes the exports maps. Run it after you add, move or delete a file
 ```
 
-GitHub runs `pnpm check` and `pnpm test:packages` for every pull request. `main` takes only pull requests that pass, as squash merges.
+For every pull request, GitHub runs three jobs at the same time:
+
+| Job | Runs |
+|---|---|
+| `code` | `pnpm check` |
+| `packages` | `pnpm test:packages` |
+| `database` | `node scripts/release/check-released-sql.mjs`, then `pnpm test:db` |
+
+A last job, `check`, passes only when all three did. `main` takes only pull requests that pass it, as squash merges. The rule of `main` names this job, so do not rename it.
 
 ## Code style
 
@@ -48,6 +56,10 @@ GitHub runs `pnpm check` and `pnpm test:packages` for every pull request. `main`
 `pnpm test:db` needs Docker. `scripts/database/run.mjs` starts a Postgres in a container of its own, on a free port that Docker chooses, and runs the script `test:db` of every package that has one. At the end it stops this container, also after a failure and after Ctrl+C. It never touches another container or database.
 
 `pnpm check` runs no database test and needs no Docker.
+
+### Released SQL
+
+A file in `packages/<name>/sql/` never changes after its release, also not a comment. `node scripts/release/check-released-sql.mjs` compares each file with every release tag of its package, and fails when one is changed, renamed or gone. A new file is fine. It needs a clone with the full history and all tags. Get them first with `git fetch --tags`.
 
 ## Packed packages
 
