@@ -41,7 +41,7 @@ export function AppSidebar({
 }: AppSidebarProps): React.JSX.Element {
   const { texts } = usePanelHost();
   const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
-  const { panelRef, focusHeaderToggle, layout, visible, iconExpanded, floatOverPage, applyBorder } = useSidebarStyle();
+  const { panelRef, panelToggleRef, focusHeaderToggle, layout, visible, iconExpanded, floatOverPage, applyBorder } = useSidebarStyle();
   const overlay = visible && floatOverPage;
   const destinations = profileDestinations(profile);
   const activeDestinationId = findActiveDestinationId(
@@ -71,7 +71,7 @@ export function AppSidebar({
       data-peek={overlay}
     >
       <SidebarHeader className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-1.5">
-        <SidebarToggle>
+        <SidebarToggle buttonRef={panelToggleRef}>
           {brand && !profile.selector ? (
             <a
               href={brand.href}

@@ -3,6 +3,7 @@
 import { ChevronRight } from "lucide-react";
 import { useSidebar } from "../ui/sidebar";
 import { usePanelHost } from "./panel-host";
+import { PANEL_OPENER } from "./use-panel-focus";
 import { useSidebarStyle } from "./use-sidebar-style";
 
 /** Classes for a panel that overlays the page. The page does not move. */
@@ -23,6 +24,7 @@ export function SidebarEdgeOpener(): React.JSX.Element | null {
   return (
     <button
       type="button"
+      {...PANEL_OPENER}
       data-testid="sidebar-edge-opener"
       aria-label={texts.open}
       title={texts.open}

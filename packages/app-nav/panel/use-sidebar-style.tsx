@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useIsMobile } from "../hooks/use-mobile";
 import { SidebarProvider } from "../ui/sidebar";
-import { isMenuOpen } from "./open-menu";
+import { isMenuOpen, isTooltipOpen } from "./open-menu";
 import {
   isDockedOpen,
   nextAfterBorder,
@@ -12,10 +12,10 @@ import {
   type PanelControlState,
 } from "./panel-edge-toggle";
 import { writeSidebarEdgeReveal, writeSidebarFloat, writeSidebarHideOnItem, writeSidebarPreferences } from "./sidebar-cookies";
-import { useFocusAfterHide, type FocusAfterHide } from "./use-focus-after-hide";
+import { usePanelFocus, type PanelFocus } from "./use-panel-focus";
 import { hidesPanelOnDestination, type SidebarLayout, type SidebarPreferences } from "./sidebar-preferences";
 
-interface SidebarStyleContextValue extends PanelControlState, Pick<FocusAfterHide, "panelRef" | "headerToggleRef" | "focusHeaderToggle"> {
+interface SidebarStyleContextValue extends PanelControlState, Omit<PanelFocus, "noteFocus"> {
   /** The panel covers the page. A destination click, a page click, and Escape hide it. */
   floatOverPage: boolean;
   setFloatOverPage: (floatOverPage: boolean) => void;
@@ -38,28 +38,31 @@ interface SidebarStyleContextValue extends PanelControlState, Pick<FocusAfterHid
 
 const SidebarStyleContext = createContext<SidebarStyleContextValue | null>(null);
 
-/** Hides a floating panel on Escape. The Escape that closes a menu does not hide it. */
+/** Hides a floating panel on Escape. An Escape that closes something else, such as a menu or the section search, does not hide it. */
 function useEscapeToHide(floating: boolean, hide: () => void): void {
   useEffect(() => {
     if (!floating) {
       return;
     }
-    // Looked up before the menu sees the key and closes.
+    // Looked up before the menu or the tooltip sees the key and closes.
     let menuWasOpen = false;
-    const lookUpMenu = (event: KeyboardEvent): void => {
+    let tooltipWasOpen = false;
+    const lookUpOpen = (event: KeyboardEvent): void => {
       if (event.key === "Escape") {
         menuWasOpen = isMenuOpen();
+        tooltipWasOpen = isTooltipOpen();
       }
     };
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape" && !menuWasOpen) {
+      const isTaken = menuWasOpen || (event.defaultPrevented && !tooltipWasOpen);
+      if (event.key === "Escape" && !isTaken) {
         hide();
       }
     };
-    window.addEventListener("keydown", lookUpMenu, true);
+    window.addEventListener("keydown", lookUpOpen, true);
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      window.removeEventListener("keydown", lookUpMenu, true);
+      window.removeEventListener("keydown", lookUpOpen, true);
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [floating, hide]);
@@ -85,10 +88,10 @@ export function SidebarStyleProvider({
   const [hideOnItemSelect, setHideState] = useState(initialPreferences.hideOnItemSelect);
   const { layout, visible, iconExpanded } = state;
   const isMobile = useIsMobile();
-  const { panelRef, headerToggleRef, focusHeaderToggle, noteFocus } = useFocusAfterHide(visible);
+  const { panelRef, panelToggleRef, headerToggleRef, focusHeaderToggle, noteFocus } = usePanelFocus(visible);
 
   const commit = useCallback((next: PanelControlState) => {
-    if (!next.visible) noteFocus();
+    noteFocus(next.visible);
     setState(next);
     writeSidebarPreferences(storagePrefix, next.layout, next.visible);
   }, [noteFocus, storagePrefix]);
@@ -159,6 +162,7 @@ export function SidebarStyleProvider({
   const value = useMemo<SidebarStyleContextValue>(
     () => ({
       panelRef,
+      panelToggleRef,
       headerToggleRef,
       focusHeaderToggle,
       layout,
@@ -177,7 +181,7 @@ export function SidebarStyleProvider({
       onDestinationClick,
       hide,
     }),
-    [panelRef, headerToggleRef, focusHeaderToggle, layout, visible, iconExpanded, floatOverPage, setFloatOverPage, hideOnItemSelect, setHideOnItemSelect, edgeReveal, setEdgeReveal, setLayout, toggleIcon, showPanel, applyBorder, onDestinationClick, hide],
+    [panelRef, panelToggleRef, headerToggleRef, focusHeaderToggle, layout, visible, iconExpanded, floatOverPage, setFloatOverPage, hideOnItemSelect, setHideOnItemSelect, edgeReveal, setEdgeReveal, setLayout, toggleIcon, showPanel, applyBorder, onDestinationClick, hide],
   );
 
   return (
