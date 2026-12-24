@@ -46,6 +46,65 @@ select public.set_billing_defaults(1000, 'stop'); -- or 'warn'
 
 The ledger also holds the real cost of an operation. It is internal, and `usage_summary` does not give it.
 
+## Life cycle of an operation
+
+An operation is one paid request, such as a model call. The server chooses its key, for example a UUID. The key is unique in the organization.
+
+| Call | When | What it does |
+|---|---|---|
+| `reserve_usage` | Before the request | Holds the most credits that it can cost. With `stop` and too few credits left, `is_reserved` is false and nothing is written: do not start the request |
+| `settle_usage` | After the request | Replaces the reservation by a row in the ledger, with the real credits and cost |
+| `release_usage` | After a request that cost nothing | Gives the reserved credits back |
+| `record_usage` | After a request without a reservation | Adds the row in the ledger. For an app that only warns |
+
+With the client of `service_role`:
+
+```ts
+const operation = { p_tenant_id: organizationId, p_operation_key: crypto.randomUUID() };
+
+const { data, error } = await supabase
+  .rpc("reserve_usage", {
+    ...operation,
+    p_workspace_id: workspaceId, // or null
+    p_user_id: userId, // or null
+    p_feature: "summary",
+    p_credits: 40, // the most that it can cost
+    p_valid_seconds: 600, // longer than the request can take, at most one day
+  })
+  .single();
+if (error) throw error;
+if (!data.is_reserved) return limitReached(data.credits_left);
+
+// The paid request. When it fails and cost nothing: supabase.rpc("release_usage", operation)
+
+const { data: creditsLeft, error: settleError } = await supabase.rpc("settle_usage", {
+  ...operation,
+  p_credits: 13,
+  p_cost_micros: 12_300, // or null when it is not known
+  p_details: { model: "small" },
+});
+```
+
+- **More than was reserved** is booked in full, also above the limit. Only the next reservation is refused.
+- **After the time of a reservation** its credits are free again. A late `settle_usage` still books, because the money was spent.
+- **With `warn`** `reserve_usage` never refuses. The credits left are never below 0.
+- **Calls at the same time** for one organization run one after the other, so they never reserve more than there is. Organizations do not wait for each other. A call holds its lock until the end of its transaction, so never keep one open during the request.
+
+### Errors
+
+A call that fails changes nothing.
+
+| Code | Meaning |
+|---|---|
+| `22023` | An amount is too large, or a time is not from 1 second to 1 day. In `settle_usage` and `record_usage` also negative or missing credits |
+| `23502` | A key, a feature or, in `reserve_usage`, the credits are missing |
+| `23503` | The organization or the person does not exist, or the workspace is not in the organization |
+| `23505` | `reserve_usage`: the key was used already |
+| `23514` | `reserve_usage`: the credits are 0 or less. `record_usage` and `settle_usage`: the cost is negative |
+| `25001` | The transaction has another isolation level than `read committed` |
+| `55000` | `set_billing_defaults` was never called |
+| `P0002` | `settle_usage`: there is no reservation, for example because it was released |
+
 ## Rules for a server
 
 - **Isolation level.** `reserve_usage`, `settle_usage`, `record_usage`, `grant_credits` and `set_billing_account` need `read committed`, the default. With another level they fail with `25001`, because two operations at the same time could use the same credits.

@@ -3,7 +3,7 @@ import { errorCode, type TestDatabase } from "@emk/sql-tools/testing/test-databa
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { balance, createBillingDatabase, createOrganization, grant, record, setDefaults, type Organization } from "../testing/billing-database";
-import { waitForLockWaits } from "../testing/lock-waits";
+import { runTogether } from "../testing/parallel-calls";
 
 const FOREIGN_KEY_VIOLATION = "23503";
 const NOT_NULL_VIOLATION = "23502";
@@ -172,26 +172,19 @@ describe.each([
   });
   afterAll(() => Promise.all(clients.map((client) => client.end())));
 
-  /** Holds the organization until every call waits for it, so that all of them go on in the same moment. */
-  async function runTogether<T>(call: (client: pg.Client, index: number) => Promise<T>): Promise<T[]> {
+  /** The organization has 50 prepaid credits in two grants. */
+  async function runForNewOrganization<T>(call: (client: pg.Client, index: number) => Promise<T>): Promise<T[]> {
     organization = await createOrganization(migrator);
-    if (hasBillingRow) await migrator.query("select public.set_billing_account($1, null, null)", [organization.organizationId]);
-    await grant(migrator, organization.organizationId, { key: "first", credits: 25 });
-    await grant(migrator, organization.organizationId, { key: "second", credits: 25 });
-    if (!hasBillingRow) await migrator.query("delete from public.billing_accounts where tenant_id = $1", [organization.organizationId]);
-    await migrator.query("begin");
-    await migrator.query("select 1 from public.tenants where id = $1 for update", [organization.organizationId]);
-    const calls = Promise.all(clients.map(call));
-    try {
-      await waitForLockWaits(postgres, CONNECTIONS);
-    } finally {
-      await migrator.query("commit");
-    }
-    return calls;
+    const { organizationId } = organization;
+    if (hasBillingRow) await migrator.query("select public.set_billing_account($1, null, null)", [organizationId]);
+    await grant(migrator, organizationId, { key: "first", credits: 25 });
+    await grant(migrator, organizationId, { key: "second", credits: 25 });
+    if (!hasBillingRow) await migrator.query("delete from public.billing_accounts where tenant_id = $1", [organizationId]);
+    return runTogether({ holder: migrator, observer: postgres, clients }, organizationId, call);
   }
 
   it("the same key gives one row", async () => {
-    const left = await runTogether((client, index) => record(client, organization, { key: "same", credits: 10 + index }));
+    const left = await runForNewOrganization((client, index) => record(client, organization, { key: "same", credits: 10 + index }));
     const rows = await readLedger(organization.organizationId);
     expect(rows).toHaveLength(1);
     // Every call answers after the one that wrote the row, so all see the same credits.
@@ -200,7 +193,7 @@ describe.each([
 
   it("different keys share the allowance and the prepaid credits without a gap", async () => {
     // 200 credits: 100 from the allowance, 50 prepaid, and 50 that nothing covers.
-    const left = await runTogether((client, index) => record(client, organization, { key: `call-${index}`, credits: 10 }));
+    const left = await runForNewOrganization((client, index) => record(client, organization, { key: `call-${index}`, credits: 10 }));
     expect(left.sort((a, b) => b - a)).toEqual(Array.from({ length: CONNECTIONS }, (_, index) => Math.max(0, 140 - index * 10)));
     expect(await balance(migrator, organization.organizationId)).toMatchObject({
       usedCredits: 200,
