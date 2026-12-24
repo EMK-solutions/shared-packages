@@ -1,0 +1,42 @@
+# AGENTS.md — @emk/billing
+
+## Overview
+
+Usage and limits of an organization: a monthly allowance of credits, prepaid credits, reservations and a ledger.
+
+```
+core/       # Credits and cost (credits.ts)
+cli/        # The command emk-billing. It passes the name and the SQL folder to the shared command
+sql/        # The released SQL. The build copies it to dist/sql/
+__tests__/  # The database tests (database/) and their helpers (testing/)
+```
+
+The code of the command and the helpers for a test database are in [`packages/sql-tools`](../sql-tools/AGENTS.md).
+
+## Key Rules
+
+The package ESLint config enforces rules 1 to 4. It already has the rules for `server/`, `messages/` and `ui/`.
+
+1. No framework, Supabase client, or file outside the package. No other workspace package except `@emk/sql-tools`, and only in `cli/` and `__tests__/`.
+2. `core/`, `server/` and `messages/` import no package. `server/` may import `core/`.
+3. `ui/` imports only `react`, `use-intl`, `core/` and its own files.
+4. `cli/` and `__tests__/` follow the rules of [`accounts`](../accounts/AGENTS.md#key-rules).
+5. The package knows no price, no plan, no rate and no app.
+6. The cost of an operation is internal. No function for `authenticated` returns it.
+7. Imports inside the package are relative. Outside code imports `@emk/billing/<path>`. Run `pnpm sync:exports` after you add, move or delete a file.
+
+## SQL rules
+
+1. **A released file never changes**, also not a comment. A change is a new file with the next number.
+2. The functions that change credits first call `lock_billing_account`, then read. It locks the person, the organization and its billing row, in this order. Another order can end in a deadlock with the deletion of an account.
+3. The ledger is only added to. Nobody but the functions writes the tables.
+4. `billing_schema_differences()` holds a checksum of the body of every other function. When you change a body, run `pnpm test:db`: the error shows the new value.
+5. The file needs the tables of `@emk/accounts`. No code here imports that package. The tests read its SQL with `readReleasedSql("accounts")`.
+
+## Commands
+
+```bash
+pnpm --filter @emk/billing test
+pnpm --filter @emk/billing typecheck
+pnpm test:db         # In the root folder. The database tests, see "Database tests" there
+```

@@ -1,0 +1,214 @@
+import {
+  createTestDatabase,
+  errorCode,
+  grantNewObjectsAutomatically,
+  installSql,
+  readReleasedSql,
+  type TestDatabase,
+} from "@emk/sql-tools/testing/test-database";
+import type pg from "pg";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createBillingDatabase, createOrganization, grant, installAccounts, installBilling, record, reserve } from "../testing/billing-database";
+
+const DUPLICATE_TABLE = "42P07";
+const [BILLING_SQL] = readReleasedSql("billing");
+const OBJECTS = [
+  "billing_accounts",
+  "billing_balance(uuid)",
+  "billing_defaults",
+  "billing_month(timestamp with time zone)",
+  "billing_schema_differences()",
+  "book_usage(uuid,text,uuid,uuid,text,bigint,bigint,jsonb,timestamp with time zone)",
+  "credit_grants",
+  "grant_credits(uuid,text,bigint,timestamp with time zone,text)",
+  "lock_billing_account(uuid,uuid)",
+  "record_usage(uuid,text,uuid,uuid,text,bigint,bigint,jsonb)",
+  "release_usage(uuid,text)",
+  "require_tenant_workspace(uuid,uuid)",
+  "reserve_usage(uuid,text,uuid,uuid,text,bigint,integer)",
+  "set_billing_account(uuid,bigint,text)",
+  "set_billing_defaults(bigint,text)",
+  "settle_usage(uuid,text,bigint,bigint,jsonb)",
+  "usage_ledger",
+  "usage_reservations",
+  "usage_summary(uuid)",
+];
+
+interface SchemaDifference {
+  item: string;
+  expected: string | null;
+  actual: string | null;
+}
+
+async function readDifferences(client: pg.Client): Promise<SchemaDifference[]> {
+  return (await client.query<SchemaDifference>("select * from public.billing_schema_differences()")).rows;
+}
+
+/** The names of all tables and functions of the schema `public`. */
+async function readObjects(client: pg.Client): Promise<string[]> {
+  const { rows } = await client.query<{ name: string }>(`
+    select oid::regclass::text as name from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'
+    union all
+    select oid::regprocedure::text from pg_proc where pronamespace = 'public'::regnamespace
+  `);
+  return rows.map(({ name }) => name).sort();
+}
+
+describe("the installation", () => {
+  let database: TestDatabase;
+  let migrator: pg.Client;
+
+  beforeEach(async () => {
+    database = await createTestDatabase();
+    migrator = await database.connect("migrator");
+  });
+  afterEach(() => database?.drop());
+
+  async function expectInstalled(before: string[]): Promise<void> {
+    expect(await readDifferences(migrator)).toEqual([]);
+    expect(await readObjects(migrator)).toEqual([...before, ...OBJECTS].sort());
+  }
+
+  it("creates everything on an empty database", async () => {
+    await installAccounts(migrator);
+    const before = await readObjects(migrator);
+    await installBilling(migrator);
+    await expectInstalled(before);
+  });
+
+  it("takes back the rights that new objects get automatically", async () => {
+    await grantNewObjectsAutomatically(migrator);
+    await installAccounts(migrator);
+    const before = await readObjects(migrator);
+    await installBilling(migrator);
+    await expectInstalled(before);
+  });
+
+  it("accepts Windows line ends", async () => {
+    await installAccounts(migrator);
+    const before = await readObjects(migrator);
+    await installSql(migrator, BILLING_SQL.replaceAll("\n", "\r\n"));
+    await expectInstalled(before);
+  });
+
+  it.each([[[]], [["tenants"]], [["tenants", "workspaces"]]])("stops when only the account tables %j exist", async (tables) => {
+    for (const table of tables) await migrator.query(`create table public.${table} (id uuid primary key)`);
+    await expect(installBilling(migrator)).rejects.toThrow("The account tables are missing. Run the SQL of @emk/accounts first.");
+    expect(await readObjects(migrator)).toEqual(tables);
+  });
+
+  it("stops when one of its tables exists already, and leaves it alone", async () => {
+    await installAccounts(migrator);
+    await migrator.query("create table public.usage_ledger (id uuid primary key)");
+    const before = await readObjects(migrator);
+    expect(await errorCode(installBilling(migrator))).toBe(DUPLICATE_TABLE);
+    expect(await readObjects(migrator)).toEqual(before);
+  });
+
+  it("stops outside a transaction", async () => {
+    await installAccounts(migrator);
+    const before = await readObjects(migrator);
+    const second = BILLING_SQL.indexOf("do $start$");
+    expect(second).toBeGreaterThan(0);
+    await migrator.query(BILLING_SQL.slice(0, second));
+    await expect(migrator.query(BILLING_SQL.slice(second))).rejects.toThrow("Run this file in one transaction");
+    expect(await readObjects(migrator)).toEqual(before);
+  });
+
+  it("stops at a second run, and the data stays", async () => {
+    await installAccounts(migrator);
+    const before = await readObjects(migrator);
+    await installBilling(migrator);
+    await migrator.query("select public.set_billing_defaults(100, 'stop')");
+    const organization = await createOrganization(migrator);
+    await grant(migrator, organization.organizationId, { key: "gift", credits: 5 });
+    await reserve(migrator, organization, { key: "open", credits: 5 });
+    await record(migrator, organization, { key: "done", credits: 5 });
+    const readData = async (): Promise<unknown[]> =>
+      (
+        await migrator.query(`select to_jsonb(d) as defaults, to_jsonb(a) as account, to_jsonb(g) as grant, to_jsonb(r) as reservation, to_jsonb(l) as ledger
+          from public.billing_defaults d, public.billing_accounts a, public.credit_grants g, public.usage_reservations r, public.usage_ledger l`)
+      ).rows;
+    const data = await readData();
+    expect(data).toHaveLength(1);
+
+    expect(await errorCode(installBilling(migrator))).toBe(DUPLICATE_TABLE);
+    expect(await readData()).toEqual(data);
+    await expectInstalled(before);
+  });
+});
+
+describe("billing_schema_differences", () => {
+  let database: TestDatabase;
+  let migrator: pg.Client;
+
+  beforeAll(async () => {
+    database = await createBillingDatabase();
+    migrator = await database.connect("migrator");
+  });
+  afterAll(() => database?.drop());
+
+  /** The differences after this change, which is undone again. */
+  async function differencesAfter(change: string): Promise<SchemaDifference[]> {
+    await migrator.query("begin");
+    try {
+      await migrator.query(change);
+      return await readDifferences(migrator);
+    } finally {
+      await migrator.query("rollback");
+    }
+  }
+
+  it.each([
+    ["an added column", "alter table public.usage_ledger add column note text", "column usage_ledger.note"],
+    ["a changed column", "alter table public.credit_grants alter column reason drop not null", "column credit_grants.reason"],
+    [
+      "a policy",
+      "create policy members on public.usage_ledger for select to authenticated using (true)",
+      "policy members on usage_ledger",
+    ],
+    ["a right to read a column", "grant select (credits) on public.usage_ledger to authenticated", "grants of usage_ledger to authenticated"],
+    ["a right to write", "grant insert on public.usage_ledger to service_role", "grants of usage_ledger to service_role"],
+    [
+      "a changed function",
+      `create or replace function public.release_usage(p_tenant_id uuid, p_operation_key text) returns void
+        language sql security definer set search_path = '' as 'delete from public.usage_reservations'`,
+      "function release_usage(uuid,text)",
+    ],
+    [
+      "a function without its search path",
+      "alter function public.release_usage(uuid, text) reset search_path",
+      "function release_usage(uuid,text)",
+    ],
+    [
+      "a function that a person may call",
+      "grant execute on function public.settle_usage(uuid, text, bigint, bigint, jsonb) to authenticated",
+      "execute of settle_usage(uuid,text,bigint,bigint,jsonb)",
+    ],
+    [
+      "a dropped check",
+      "alter table public.usage_ledger drop constraint usage_ledger_credits_check",
+      "constraint usage_ledger_credits_check on usage_ledger",
+    ],
+    ["row security off", "alter table public.credit_grants disable row level security", "row security of credit_grants"],
+    [
+      "a trigger",
+      `create trigger skip before update on public.credit_grants
+        for each row execute function suppress_redundant_updates_trigger()`,
+      "trigger skip on credit_grants",
+    ],
+    [
+      "a unique index",
+      "create unique index one_feature on public.usage_ledger (tenant_id, feature)",
+      "index one_feature on usage_ledger",
+    ],
+    ["a dropped index", "drop index public.usage_ledger_user_id_idx", "index usage_ledger_user_id_idx on usage_ledger"],
+  ])("finds %s", async (_name, change, item) => {
+    expect((await differencesAfter(change)).map((difference) => difference.item)).toEqual([item]);
+    expect(await readDifferences(migrator)).toEqual([]);
+  });
+
+  it("allows an index that is not unique", async () => {
+    expect(await differencesAfter("create index by_feature on public.usage_ledger (tenant_id, feature)")).toEqual([]);
+  });
+});
