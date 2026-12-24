@@ -24,6 +24,7 @@ const OBJECTS = [
   "lock_billing_account(uuid,uuid)",
   "record_usage(uuid,text,uuid,uuid,text,bigint,bigint,jsonb)",
   "release_usage(uuid,text)",
+  "require_billing_amounts(bigint,bigint)",
   "require_tenant_workspace(uuid,uuid)",
   "reserve_usage(uuid,text,uuid,uuid,text,bigint,integer)",
   "set_billing_account(uuid,bigint,text)",
@@ -140,22 +141,23 @@ describe("the installation", () => {
 
 describe("billing_schema_differences", () => {
   let database: TestDatabase;
-  let migrator: pg.Client;
+  /** The superuser, because only it may give an object to another role. */
+  let postgres: pg.Client;
 
   beforeAll(async () => {
     database = await createBillingDatabase();
-    migrator = await database.connect("migrator");
+    postgres = await database.connect();
   });
   afterAll(() => database?.drop());
 
   /** The differences after this change, which is undone again. */
   async function differencesAfter(change: string): Promise<SchemaDifference[]> {
-    await migrator.query("begin");
+    await postgres.query("begin");
     try {
-      await migrator.query(change);
-      return await readDifferences(migrator);
+      await postgres.query(change);
+      return await readDifferences(postgres);
     } finally {
-      await migrator.query("rollback");
+      await postgres.query("rollback");
     }
   }
 
@@ -180,6 +182,31 @@ describe("billing_schema_differences", () => {
       "alter function public.release_usage(uuid, text) reset search_path",
       "function release_usage(uuid,text)",
     ],
+    ["a strict function", "alter function public.release_usage(uuid, text) strict", "function release_usage(uuid,text)"],
+    [
+      "a default of a parameter",
+      `create or replace function public.release_usage(p_tenant_id uuid, p_operation_key text default 'a') returns void
+        language sql security definer set search_path = '' as $$
+          delete from public.usage_reservations o where o.tenant_id = p_tenant_id and o.operation_key = p_operation_key;
+        $$`,
+      "function release_usage(uuid,text)",
+    ],
+    [
+      "another function with the name of one of the package",
+      "create function public.release_usage(p_tenant_id uuid) returns void language sql as ''",
+      "function release_usage(uuid)",
+    ],
+    [
+      "another function with the name of the check itself",
+      "create function public.billing_schema_differences(p_all boolean) returns void language sql as ''",
+      "function billing_schema_differences(boolean)",
+    ],
+    [
+      "a function of another owner",
+      "alter function public.settle_usage(uuid, text, bigint, bigint, jsonb) owner to postgres",
+      "owner of the tables and functions",
+    ],
+    ["a table of another owner", "alter table public.usage_ledger owner to postgres", "owner of the tables and functions"],
     [
       "a function that a person may call",
       "grant execute on function public.settle_usage(uuid, text, bigint, bigint, jsonb) to authenticated",
@@ -205,7 +232,22 @@ describe("billing_schema_differences", () => {
     ["a dropped index", "drop index public.usage_ledger_user_id_idx", "index usage_ledger_user_id_idx on usage_ledger"],
   ])("finds %s", async (_name, change, item) => {
     expect((await differencesAfter(change)).map((difference) => difference.item)).toEqual([item]);
-    expect(await readDifferences(migrator)).toEqual([]);
+    expect(await readDifferences(postgres)).toEqual([]);
+  });
+
+  it("accepts any owner, when it is the same for everything", async () => {
+    const { rows } = await postgres.query<{ change: string }>(`
+      select format('alter %s owner to postgres', object) as change
+      from (
+        select 'table ' || oid::regclass as object from pg_class
+          where relnamespace = 'public'::regnamespace and relkind = 'r' and relname ~ '^(billing|usage|credit)_'
+        union all
+        select 'function ' || oid::regprocedure from pg_proc
+          where pronamespace = 'public'::regnamespace and proname ~ '(billing|usage|credits|require_tenant_workspace)'
+      ) o
+    `);
+    expect(rows).toHaveLength(OBJECTS.length);
+    expect(await differencesAfter(rows.map(({ change }) => change).join(";"))).toEqual([]);
   });
 
   it("allows an index that is not unique", async () => {
