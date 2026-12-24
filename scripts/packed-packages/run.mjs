@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Packs @emk/ui-kit and @emk/auth, installs the package files in empty apps, builds the apps, and
-// checks the result. Needs the network. Starts no server.
+// Packs the packages, installs the package files in empty apps, builds the apps, and checks the result.
+// Needs the network. The Next.js app answers one request, on a free port of this computer.
 // --keep leaves the folder with the built apps. A failure leaves it too.
 // --out <folder> copies the package files there after a success.
 // --from <folder> tests the package files there, with the names of a release, and packs nothing.
@@ -14,9 +14,14 @@ import { parseArgs } from "node:util";
 import { missingClasses } from "./missing-classes.mjs";
 import { packageErrors } from "./package-errors.mjs";
 
-const PACKAGES = ["ui-kit", "auth"];
+const PACKAGES = ["ui-kit", "auth", "app-nav"];
 const APPS = ["logic", "vite", "next"];
-const TEXTS = ["Google", "GitHub", "Send code"];
+const TEXTS = ["Google", "GitHub", "Send code", "Start page", "Website", "Browse all", "Main product", "Account"];
+/** Stored by an earlier visit. Both apps read it before the first render. */
+const PANEL_COOKIE = "packed_sidebar_layout=icon";
+const PANEL_WITH_STORED_LAYOUT = 'data-layout="icon"';
+/** Classes of a menu, a sheet and a tooltip. They are closed, so the HTML does not have them. */
+const CLOSED_PARTS = '<i class="data-[state=open]:animate-in data-[state=open]:slide-in-from-left fade-in-0 bg-popover bg-black/80">';
 const FOLDER_PREFIX = "emk-packed-packages-";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -97,7 +102,8 @@ function readCss(dir) {
 function checkPage(app, html, css) {
   const missingTexts = TEXTS.filter((text) => !html.includes(text));
   if (missingTexts.length > 0) fail(`The page of ${app} lacks the texts: ${missingTexts.join(", ")}`);
-  const missing = missingClasses(html, css);
+  if (!html.includes(PANEL_WITH_STORED_LAYOUT)) fail(`The page of ${app} does not show the panel in its stored layout`);
+  const missing = missingClasses(html + CLOSED_PARTS, css);
   if (missing.length > 0) fail(`The CSS of ${app} has no rule for: ${missing.join(" ")}`);
 }
 
@@ -112,7 +118,7 @@ function checkVite() {
 function checkNext() {
   const app = inFolder("next");
   pnpm(["exec", "next", "build"], app);
-  checkPage("next", readFileSync(path.join(app, ".next/server/app/index.html"), "utf8"), readCss(path.join(app, ".next/static")));
+  checkPage("next", node(["request.mjs", PANEL_COOKIE], app), readCss(path.join(app, ".next/static")));
 }
 
 function runAll() {

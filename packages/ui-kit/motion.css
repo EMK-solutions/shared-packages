@@ -1,0 +1,2 @@
+/* The entry and exit animations of the menu, the sheet and the tooltip. The app imports it after Tailwind. */
+@import "tw-animate-css";

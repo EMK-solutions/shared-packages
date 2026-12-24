@@ -1,11 +1,15 @@
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/postcss";
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
+import { bordersWithoutColor, classLists } from "./class-lists";
+import { classesWithoutRule } from "./packed-packages/missing-classes.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const THEME = '@import "../packages/ui-kit/theme.css";';
+const MOTION = '@import "../packages/ui-kit/motion.css";';
+const APP_NAV_STYLES = '@import "../packages/app-nav/styles.css";';
 const AUTH_STYLES = '@import "../packages/auth/styles.css";';
 
 /** Compiles the stylesheet of an app with these imports. Tailwind finds classes only where a package names them. */
@@ -13,6 +17,15 @@ async function compile(...imports: string[]): Promise<string> {
   const css = ['@import "tailwindcss" source(none);', ...imports].join("\n");
   const result = await postcss([tailwindcss({ optimize: false })]).process(css, { from: path.join(root, "scripts/app.css") });
   return result.css;
+}
+
+const read = (file: string): string => readFileSync(path.join(root, file), "utf8");
+
+/** The components that look right in an app without styles for its elements. */
+function componentFiles(): string[] {
+  return globSync("packages/{ui-kit,app-nav}/{ui,panel}/*.tsx", { cwd: root })
+    .map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => !file.includes(".test."));
 }
 
 /** The selector of a class as Tailwind writes it, without what may follow, such as `::placeholder`. */
@@ -37,6 +50,23 @@ describe("the stylesheets of the packages", () => {
     // the button, then the input
     expect(missing(css, ["bg-primary", "file:text-sm"])).toEqual([]);
   }, 30_000);
+
+  it("every class of the controls and the panel has a rule", async () => {
+    const names = componentFiles().flatMap((file) => classLists(read(file)).flat());
+    expect(names).toEqual(expect.arrayContaining(["bg-popover", "data-[state=open]:animate-in", "pl-7", "data-[peek=true]:z-30"]));
+    expect(classesWithoutRule(names, await compile(THEME, MOTION, APP_NAV_STYLES))).toEqual([]);
+  }, 30_000);
+
+  it.each(componentFiles())("every border in %s names its color", (file) => {
+    expect(classLists(read(file)).flatMap(bordersWithoutColor)).toEqual([]);
+  });
+
+  it("the stylesheets of the packages style no element", () => {
+    for (const file of ["packages/ui-kit/motion.css", "packages/app-nav/styles.css"]) {
+      const names = postcss.parse(read(file)).nodes.filter((node) => node.type !== "comment").map((node) => node.type === "atrule" && node.name);
+      expect(names.filter((name) => name !== "import" && name !== "source"), file).toEqual([]);
+    }
+  });
 
   it("the theme sets variables only", () => {
     const theme = postcss.parse(readFileSync(path.join(root, "packages/ui-kit/theme.css"), "utf8"));

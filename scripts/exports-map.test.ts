@@ -104,9 +104,9 @@ describe("the maps in package.json", () => {
 
   it("writes the map of the packed files into each package, and keeps its other publish settings", () => {
     const dir = makeRepository();
-    expect(findStaleExports(dir)).toEqual(both);
-    writeExports(dir);
-    expect(findStaleExports(dir)).toEqual([]);
+    expect(findStaleExports(dir, both)).toEqual(both);
+    writeExports(dir, both);
+    expect(findStaleExports(dir, both)).toEqual([]);
     expect(readPackage(AUTH).publishConfig).toEqual({
       access: "public",
       exports: {
@@ -124,8 +124,8 @@ describe("the maps in package.json", () => {
 
   it("finds an old map of the packed files", () => {
     const dir = makeRepository();
-    writeExports(dir);
+    writeExports(dir, both);
     writePackage(AUTH, { ...readPackage(AUTH), publishConfig: { exports: { "./core/*": "./core/*.ts" } } });
-    expect(findStaleExports(dir)).toEqual([AUTH]);
+    expect(findStaleExports(dir, both)).toEqual([AUTH]);
   });
 });

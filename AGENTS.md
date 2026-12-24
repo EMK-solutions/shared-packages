@@ -8,10 +8,11 @@ A pnpm workspace with React packages that several apps install from GitHub relea
 
 | Package | Holds | Needs |
 |---|---|---|
-| `packages/ui-kit` (`@emk/ui-kit`) | `Button`, `Input`, `cn`, the theme | nothing from here |
+| `packages/ui-kit` (`@emk/ui-kit`) | Base controls such as `Button`, `DropdownMenu` and `Sheet`, `cn`, the theme | nothing from here |
 | `packages/auth` (`@emk/auth`) | Sign-in with Supabase: the logic and the forms | `@emk/ui-kit`, only for the forms. An optional peer |
+| `packages/app-nav` (`@emk/app-nav`) | The left navigation panel and the frame around a page | `@emk/ui-kit`, a peer |
 
-`ui-kit` never imports `auth`. Each package has its own version, changelog and release.
+`ui-kit` imports no other package from here, and `auth` and `app-nav` do not import each other. Each package has its own version, changelog and release.
 
 ## This repository is public
 
@@ -26,7 +27,7 @@ Node 24 and pnpm. The version of pnpm is in `package.json`.
 ```bash
 pnpm install
 pnpm check           # Lint, types and tests. Run it before every commit
-pnpm test:packages   # Packs both packages and tries them in empty apps. See "Packed packages"
+pnpm test:packages   # Packs the packages and tries them in empty apps. See "Packed packages"
 pnpm sync:exports    # Writes the exports maps. Run it after you add, move or delete a file
 ```
 
@@ -45,14 +46,14 @@ GitHub runs `pnpm check` and `pnpm test:packages` for every pull request. `main`
 Inside this repository, the packages use the TypeScript source. Apps get built files: `prepack` runs tsdown, which writes JavaScript and types into `dist/`, and `publishConfig.exports` replaces `exports`.
 
 - **Pack only with `pnpm pack`.** `npm pack` keeps the `exports` that point at the source, and the `workspace:` ranges.
-- `private: true` stays in both packages. It only stops an accidental publish to npm.
+- `private: true` stays in every package. It only stops an accidental publish to npm.
 - `scripts/exports-map.mjs` writes both exports maps from the files. Do not edit them by hand.
 
 `pnpm test:packages` checks what an app gets. It installs the package files in three empty apps in the system temp folder and checks:
 
 - The package files are complete: JavaScript and types for every module, `"use client"` kept, no tests and no source files.
 - The sign-in logic loads in plain Node without `@emk/ui-kit`.
-- A Vite app and a Next.js app build with the log-in card, and every class of the card has a rule in the CSS.
+- A Vite app and a Next.js app build with the panel and the log-in card in it, and every class of the page has a rule in the CSS. The first HTML shows the panel in the layout that a cookie holds. In Next.js, a server component reads it.
 
 It takes about a minute and needs the network. The empty apps have no lockfile, so a new release of Next.js or Vite can break it without a change here. The folder is deleted at the end. It stays after a failure or with `--keep`, and the command prints its path. `--out <folder>` copies the tested package files there. `--from <folder>` tests package files that are already packed.
 
@@ -60,13 +61,14 @@ It takes about a minute and needs the network. The empty apps have no lockfile, 
 
 An app can use a change before its release. It gets the same files as a release would hold.
 
-1. Here, run `pnpm test:packages --out <folder>`. It writes both package files into the folder. Take a new folder each time: the command replaces no file, and pnpm does not read a changed file with the same name again.
+1. Here, run `pnpm test:packages --out <folder>`. It writes all package files into the folder. Take a new folder each time: the command replaces no file, and pnpm does not read a changed file with the same name again.
 2. In the app, add the files to `pnpm-workspace.yaml`, run `pnpm install` and restart the dev server:
 
    ```yaml
    overrides:
      "@emk/ui-kit": file:<folder>/emk-ui-kit-<version>.tgz
      "@emk/auth": file:<folder>/emk-auth-<version>.tgz
+     "@emk/app-nav": file:<folder>/emk-app-nav-<version>.tgz
    ```
 
 3. Take the `overrides` out again and run `pnpm install` before you commit in the app.
@@ -77,17 +79,17 @@ Do not use `pnpm link`. The app would then have two copies of `react` and `use-i
 
 - Below 1.0, a breaking change raises the middle number, everything else the last one.
 - A renamed or removed theme token, entry point, text key or config field is a breaking change.
-- `auth` asks for the version of `ui-kit` in this repository: `workspace:^` becomes `^0.1.0`, which excludes 0.2.0. So a breaking release of `ui-kit` needs a release of `auth` after it.
+- `auth` and `app-nav` ask for the version of `ui-kit` in this repository: `workspace:^` becomes, for example, `^0.1.1`, which excludes 0.2.0. So a breaking release of `ui-kit` needs a release of both after it.
 
 ## Release a version
 
 1. In the pull request of the change, raise the version in the `package.json` of the package, and add a section `## <version>` at the top of its `CHANGELOG.md`.
 2. Merge it.
-3. Tag the merge commit on `main` and push the tag. With both packages, release `ui-kit` first and check it before you tag `auth`.
+3. Tag the merge commit on `main` and push the tag. Release `ui-kit` first and check it before you tag `auth` or `app-nav`.
 
    ```bash
    git switch main && git pull
-   git tag ui-kit-v0.1.0        # or auth-v0.1.0
+   git tag ui-kit-v0.1.0        # or auth-v0.1.0, app-nav-v0.1.0
    git push origin ui-kit-v0.1.0
    ```
 

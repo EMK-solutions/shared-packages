@@ -1,3 +1,5 @@
 @import "tailwindcss" source(none);
 @import "@emk/ui-kit/theme.css";
+@import "@emk/ui-kit/motion.css";
 @import "@emk/auth/styles.css";
+@import "@emk/app-nav/styles.css";

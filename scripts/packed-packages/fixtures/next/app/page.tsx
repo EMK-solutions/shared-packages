@@ -1,15 +1,22 @@
+import { readSidebarPreferences } from "@emk/app-nav";
 import { returnAddress } from "@emk/auth/core/auth-urls";
 import { Button } from "@emk/ui-kit/ui/button";
+import { headers } from "next/headers";
+import { AppFrame } from "./app-frame";
 import { SignIn } from "./sign-in";
 import { SITE_CONFIG } from "./site-config";
 
-/** A server component: the logic and the button work without "use client", the form brings its own. */
-export default function Page(): React.JSX.Element {
+/**
+ * A server component: the logic, the button and the read of the stored panel layout work without "use client".
+ * The form and the panel bring their own.
+ */
+export default async function Page(): Promise<React.JSX.Element> {
+  const preferences = readSidebarPreferences((await headers()).get("cookie") ?? "", "packed");
   return (
-    <main>
+    <AppFrame preferences={preferences}>
       <SignIn />
       <Button variant="outline">Button of ui-kit</Button>
       <p>Return address: {returnAddress("/en/items", SITE_CONFIG)}</p>
-    </main>
+    </AppFrame>
   );
 }

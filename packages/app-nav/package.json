@@ -1,0 +1,200 @@
+{
+  "name": "@emk/app-nav",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared app navigation: a left panel with sections, child lists and stored display modes, and the frame around the page. Knows no router, translations or sign-in.",
+  "license": "MIT",
+  "homepage": "https://github.com/EMK-solutions/shared-packages/tree/main/packages/app-nav#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EMK-solutions/shared-packages.git",
+    "directory": "packages/app-nav"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    "./hooks/*": "./hooks/*.ts",
+    "./hooks/*.test": null,
+    ".": "./index.ts",
+    "./index": "./index.ts",
+    "./panel/app-panel-destinations": "./panel/app-panel-destinations.ts",
+    "./panel/app-panel-matching": "./panel/app-panel-matching.ts",
+    "./panel/app-panel-types": "./panel/app-panel-types.ts",
+    "./panel/app-shell": "./panel/app-shell.tsx",
+    "./panel/app-sidebar": "./panel/app-sidebar.tsx",
+    "./panel/destination-children": "./panel/destination-children.tsx",
+    "./panel/nav-item": "./panel/nav-item.tsx",
+    "./panel/nav-section": "./panel/nav-section.tsx",
+    "./panel/open-menu": "./panel/open-menu.ts",
+    "./panel/page-header-slot": "./panel/page-header-slot.tsx",
+    "./panel/panel-edge-toggle": "./panel/panel-edge-toggle.ts",
+    "./panel/panel-host": "./panel/panel-host.tsx",
+    "./panel/profile-selector": "./panel/profile-selector.tsx",
+    "./panel/section-heading": "./panel/section-heading.tsx",
+    "./panel/section-search": "./panel/section-search.tsx",
+    "./panel/sidebar-cookies": "./panel/sidebar-cookies.ts",
+    "./panel/sidebar-peek-zone": "./panel/sidebar-peek-zone.tsx",
+    "./panel/sidebar-preferences": "./panel/sidebar-preferences.ts",
+    "./panel/sidebar-toggle": "./panel/sidebar-toggle.tsx",
+    "./panel/testing/screen-width": "./panel/testing/screen-width.ts",
+    "./panel/use-panel-focus": "./panel/use-panel-focus.ts",
+    "./panel/use-section-expanded": "./panel/use-section-expanded.ts",
+    "./panel/use-sidebar-style": "./panel/use-sidebar-style.tsx",
+    "./panel/workspace-header": "./panel/workspace-header.tsx",
+    "./styles.css": "./styles.css",
+    "./ui/*": "./ui/*.tsx",
+    "./ui/*.test": null,
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "prepack": "tsdown",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@emk/ui-kit": "workspace:^",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "dependencies": {
+    "@radix-ui/react-slot": "^1.2.4",
+    "class-variance-authority": "^0.7.1",
+    "lucide-react": "^0.545.0"
+  },
+  "devDependencies": {
+    "@emk/ui-kit": "workspace:*",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.7",
+    "@types/node": "^20",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "eslint": "^9",
+    "jsdom": "^26.1.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tsdown": "^0.23.11",
+    "typescript": "^5",
+    "vitest": "^4.1.0"
+  },
+  "publishConfig": {
+    "exports": {
+      "./hooks/*": {
+        "types": "./dist/hooks/*.d.ts",
+        "default": "./dist/hooks/*.js"
+      },
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./index": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./panel/app-panel-destinations": {
+        "types": "./dist/panel/app-panel-destinations.d.ts",
+        "default": "./dist/panel/app-panel-destinations.js"
+      },
+      "./panel/app-panel-matching": {
+        "types": "./dist/panel/app-panel-matching.d.ts",
+        "default": "./dist/panel/app-panel-matching.js"
+      },
+      "./panel/app-panel-types": {
+        "types": "./dist/panel/app-panel-types.d.ts",
+        "default": "./dist/panel/app-panel-types.js"
+      },
+      "./panel/app-shell": {
+        "types": "./dist/panel/app-shell.d.ts",
+        "default": "./dist/panel/app-shell.js"
+      },
+      "./panel/app-sidebar": {
+        "types": "./dist/panel/app-sidebar.d.ts",
+        "default": "./dist/panel/app-sidebar.js"
+      },
+      "./panel/destination-children": {
+        "types": "./dist/panel/destination-children.d.ts",
+        "default": "./dist/panel/destination-children.js"
+      },
+      "./panel/nav-item": {
+        "types": "./dist/panel/nav-item.d.ts",
+        "default": "./dist/panel/nav-item.js"
+      },
+      "./panel/nav-section": {
+        "types": "./dist/panel/nav-section.d.ts",
+        "default": "./dist/panel/nav-section.js"
+      },
+      "./panel/open-menu": {
+        "types": "./dist/panel/open-menu.d.ts",
+        "default": "./dist/panel/open-menu.js"
+      },
+      "./panel/page-header-slot": {
+        "types": "./dist/panel/page-header-slot.d.ts",
+        "default": "./dist/panel/page-header-slot.js"
+      },
+      "./panel/panel-edge-toggle": {
+        "types": "./dist/panel/panel-edge-toggle.d.ts",
+        "default": "./dist/panel/panel-edge-toggle.js"
+      },
+      "./panel/panel-host": {
+        "types": "./dist/panel/panel-host.d.ts",
+        "default": "./dist/panel/panel-host.js"
+      },
+      "./panel/profile-selector": {
+        "types": "./dist/panel/profile-selector.d.ts",
+        "default": "./dist/panel/profile-selector.js"
+      },
+      "./panel/section-heading": {
+        "types": "./dist/panel/section-heading.d.ts",
+        "default": "./dist/panel/section-heading.js"
+      },
+      "./panel/section-search": {
+        "types": "./dist/panel/section-search.d.ts",
+        "default": "./dist/panel/section-search.js"
+      },
+      "./panel/sidebar-cookies": {
+        "types": "./dist/panel/sidebar-cookies.d.ts",
+        "default": "./dist/panel/sidebar-cookies.js"
+      },
+      "./panel/sidebar-peek-zone": {
+        "types": "./dist/panel/sidebar-peek-zone.d.ts",
+        "default": "./dist/panel/sidebar-peek-zone.js"
+      },
+      "./panel/sidebar-preferences": {
+        "types": "./dist/panel/sidebar-preferences.d.ts",
+        "default": "./dist/panel/sidebar-preferences.js"
+      },
+      "./panel/sidebar-toggle": {
+        "types": "./dist/panel/sidebar-toggle.d.ts",
+        "default": "./dist/panel/sidebar-toggle.js"
+      },
+      "./panel/use-panel-focus": {
+        "types": "./dist/panel/use-panel-focus.d.ts",
+        "default": "./dist/panel/use-panel-focus.js"
+      },
+      "./panel/use-section-expanded": {
+        "types": "./dist/panel/use-section-expanded.d.ts",
+        "default": "./dist/panel/use-section-expanded.js"
+      },
+      "./panel/use-sidebar-style": {
+        "types": "./dist/panel/use-sidebar-style.d.ts",
+        "default": "./dist/panel/use-sidebar-style.js"
+      },
+      "./panel/workspace-header": {
+        "types": "./dist/panel/workspace-header.d.ts",
+        "default": "./dist/panel/workspace-header.js"
+      },
+      "./styles.css": "./dist/styles.css",
+      "./ui/*": {
+        "types": "./dist/ui/*.d.ts",
+        "default": "./dist/ui/*.js"
+      },
+      "./package.json": "./package.json"
+    }
+  }
+}
