@@ -5,6 +5,8 @@
   "logIn": {
     "title": "Connexion",
     "choose": "Choisissez comment vous connecter.",
+    "titleWithSignUp": "Connexion ou inscription",
+    "chooseWithSignUp": "Première visite ? Votre compte est créé à la première connexion.",
     "submit": "Se connecter",
     "submitting": "Connexion…",
     "or": "ou",
@@ -23,6 +25,8 @@
     "field": "Code reçu par e-mail",
     "resend": "Envoyer un nouveau code",
     "resent": "Si un compte utilise {email}, nous avons envoyé un nouveau code.",
+    "sentWithSignUp": "Nous avons envoyé un code à {email}. Il fonctionne une seule fois, pendant {minutes} minutes.",
+    "resentWithSignUp": "Nous avons envoyé un nouveau code à {email}.",
     "otherAddress": "Utiliser une autre adresse",
     "hint": "Pas d'e-mail après quelques minutes ? Regardez dans les indésirables ou envoyez un nouveau code."
   },

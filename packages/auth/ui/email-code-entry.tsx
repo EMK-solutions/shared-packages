@@ -15,6 +15,8 @@ import type { ReadField } from "./auth-form";
 export interface EmailCodeEntryProps {
   /** The address that got the code. */
   email: string;
+  /** With sign-up, every address got a code. Without it, the texts do not tell whether the address has an account. */
+  signUpEnabled?: boolean;
   sentAt: number | null;
   pending: boolean;
   error: AuthErrorKey | null;
@@ -27,7 +29,7 @@ export interface EmailCodeEntryProps {
 
 /** The code step: the code field, **Log in**, a new code and another address. */
 export function EmailCodeEntry(props: EmailCodeEntryProps): React.JSX.Element {
-  const { email, sentAt, pending, error, onVerify, onResend, onSent, onRestart } = props;
+  const { email, signUpEnabled = false, sentAt, pending, error, onVerify, onResend, onSent, onRestart } = props;
   const t = useTranslations("auth");
   const statusId = useId();
   const fields = useRef<HTMLDivElement>(null);
@@ -45,7 +47,7 @@ export function EmailCodeEntry(props: EmailCodeEntryProps): React.JSX.Element {
     <div className="flex flex-col gap-4">
       <div id={statusId} role="status" className="empty:sr-only">
         <FormMessage tone="info" silent>
-          {t("code.sent", { email, minutes: EMAIL_CODE_VALID_MINUTES })}
+          {t(signUpEnabled ? "code.sentWithSignUp" : "code.sent", { email, minutes: EMAIL_CODE_VALID_MINUTES })}
         </FormMessage>
       </div>
       <AuthForm
@@ -73,7 +75,7 @@ export function EmailCodeEntry(props: EmailCodeEntryProps): React.JSX.Element {
         onResend={onResend}
         onSent={onSent}
         label={t("code.resend")}
-        sentText={t("code.resent", { email })}
+        sentText={t(signUpEnabled ? "code.resentWithSignUp" : "code.resent", { email })}
         disabled={pending}
       />
       <Button type="button" variant="ghost" className="w-full" disabled={pending} onClick={onRestart}>

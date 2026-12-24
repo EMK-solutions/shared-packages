@@ -28,8 +28,9 @@ export interface AuthSiteConfig {
    */
   emailSignIn: boolean;
   /**
-   * The sign-up switch, for sign-up by code later. No sign-up page exists now, so the log-in card shows no
-   * sign-up link either way.
+   * On: a code goes to every address, and the first one creates the account. The log-in card says so, and there is
+   * no separate sign-up page. Off: a code never creates an account. The real lock is "Allow new users to sign up" of
+   * the Supabase project, which also decides about Google and GitHub, so set both the same way.
    */
   signUpEnabled: boolean;
   /** Where sign-in ends without a valid return address: a path or an absolute URL. */

@@ -6,9 +6,12 @@ export function sessionCookieName(projectUrl: string): string {
   return `sb-${new URL(projectUrl).hostname.split(".")[0]}-auth-token`;
 }
 
-/** The session, its `.0`, `.1` chunks, and the `-…code-verifier` cookies of sign-ins that did not finish. */
+/** What auth-js puts after the name: the code verifier of a sign-in that did not finish, or their index. Then a chunk number. */
+const OWN_SUFFIX = /^(?:(?:-flow-[\w-]{8,64}|-flows)?-code-verifier)?(?:\.\d+)?$/;
+
+/** The name of another site may start with this one, so only the endings of auth-js count. */
 function belongsToSession(cookieName: string, sessionName: string): boolean {
-  return cookieName === sessionName || cookieName.startsWith(`${sessionName}.`) || cookieName.startsWith(`${sessionName}-`);
+  return cookieName.startsWith(sessionName) && OWN_SUFFIX.test(cookieName.slice(sessionName.length));
 }
 
 const BASE64 = "base64-";

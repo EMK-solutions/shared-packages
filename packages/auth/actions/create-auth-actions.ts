@@ -17,8 +17,9 @@ export interface AuthActions {
   /** Finishes a sign-in that returned with a code. The code works once, in the browser that started the sign-in. */
   exchangeCode(input: { code: string }): Promise<AuthResult>;
   /**
-   * Sends a log-in code to the address, only when an account uses it. Never creates an account. The answer is the same
-   * for an unknown address, an unconfirmed one, and an address that got a code less than a minute ago.
+   * Sends a log-in code to the address. While sign-up is off, only when an account uses it: the answer is the same for
+   * an unknown address, an unconfirmed one, and an address that got a code less than a minute ago. While sign-up is
+   * on, an unknown address gets a code too, and an account.
    */
   sendEmailCode(input: { email: string }): Promise<AuthResult>;
   /** Logs in with the code. A wrong, used or expired code, and an unknown address, give `codeInvalid`. */
@@ -29,20 +30,24 @@ export interface AuthActions {
 }
 
 /**
- * Each of these tells something about the address, so sending a code answers them as success. Supabase answers the
- * first two only when it tries to send the email. It answers `otp_disabled` to an unknown address and
- * `signup_disabled` to an unconfirmed one while sign-up is off.
+ * Supabase gives these only when it tries to send the email. While sign-up is off it sends none to an unknown address,
+ * so they show that the address has an account. While sign-up is on, every address gets an email, and they show nothing.
  */
-const ERRORS_THAT_SHOW_AN_ACCOUNT = new Set([
-  "over_email_send_rate_limit",
-  "email_address_not_authorized",
-  "otp_disabled",
-  "signup_disabled",
-]);
+const ERRORS_OF_THE_EMAIL = ["over_email_send_rate_limit", "email_address_not_authorized"];
+
+/**
+ * Supabase refuses a new account: `otp_disabled` for an unknown address, `signup_disabled` for an unconfirmed one and,
+ * when only the Supabase project has sign-up off, for an unknown one.
+ */
+const ERRORS_OF_A_NEW_ACCOUNT = ["otp_disabled", "signup_disabled"];
 
 /** The same as the success of the call, when its error would tell whether the address has an account. */
-function hidingTheAccount<R extends { error: { code?: string } | null }>(response: R): R | { error: null } {
-  return ERRORS_THAT_SHOW_AN_ACCOUNT.has(response.error?.code ?? "") ? { error: null } : response;
+function hidingTheAccount<R extends { error: { code?: string } | null }>(
+  response: R,
+  signUpEnabled: boolean,
+): R | { error: null } {
+  const hidden = signUpEnabled ? ERRORS_OF_A_NEW_ACCOUNT : [...ERRORS_OF_THE_EMAIL, ...ERRORS_OF_A_NEW_ACCOUNT];
+  return hidden.includes(response.error?.code ?? "") ? { error: null } : response;
 }
 
 /** `getClient` runs only when an action runs, so a form can render on the server without a browser client. */
@@ -65,7 +70,12 @@ export function createAuthActions(getClient: () => AuthClient, config: AuthSiteC
         return METHOD_NOT_OFFERED;
       }
       return toAuthResult(
-        async () => hidingTheAccount(await getClient().auth.signInWithOtp({ email, options: { shouldCreateUser: false } })),
+        async () => {
+          // Without a value, auth-js would create accounts.
+          const signUpEnabled = config.signUpEnabled === true;
+          const options = { shouldCreateUser: signUpEnabled };
+          return hidingTheAccount(await getClient().auth.signInWithOtp({ email, options }), signUpEnabled);
+        },
         noValue,
       );
     },

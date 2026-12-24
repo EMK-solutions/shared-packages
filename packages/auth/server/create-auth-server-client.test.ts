@@ -20,14 +20,16 @@ afterEach(() => {
 describe("createAuthServerClient", () => {
   it.each([
     { protocol: "https:", cookieDomain: ".example.com" },
+    { protocol: "https:", cookieDomain: undefined, cookieName: "other-site" },
     { protocol: "http:", cookieDomain: undefined },
-  ])("uses the cookie options of the browser client: %j", ({ protocol, cookieDomain }) => {
+  ])("uses the cookie options of the browser client: %j", ({ protocol, cookieDomain, cookieName }) => {
     vi.stubGlobal("window", { location: { protocol } });
-    createAuthBrowserClient({ ...SETTINGS, cookieDomain });
-    createAuthServerClient({ ...SETTINGS, cookieDomain, secure: protocol === "https:", cookies: COOKIES });
+    createAuthBrowserClient({ ...SETTINGS, cookieDomain, cookieName });
+    createAuthServerClient({ ...SETTINGS, cookieDomain, cookieName, secure: protocol === "https:", cookies: COOKIES });
 
     const browserOptions = vi.mocked(createBrowserClient).mock.calls[0][2]?.cookieOptions;
     expect(browserOptions).toBeDefined();
+    expect(browserOptions?.name).toBe(cookieName);
     expect(vi.mocked(createServerClient).mock.calls[0][2].cookieOptions).toStrictEqual(browserOptions);
   });
 

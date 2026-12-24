@@ -18,7 +18,7 @@ With pnpm:
 ```bash
 pnpm add \
   https://github.com/EMK-solutions/shared-packages/releases/download/ui-kit-v0.1.0/emk-ui-kit-0.1.0.tgz \
-  https://github.com/EMK-solutions/shared-packages/releases/download/auth-v0.1.0/emk-auth-0.1.0.tgz \
+  https://github.com/EMK-solutions/shared-packages/releases/download/auth-v0.2.0/emk-auth-0.2.0.tgz \
   react react-dom use-intl @supabase/supabase-js
 ```
 
@@ -27,7 +27,7 @@ With npm:
 ```bash
 npm install \
   https://github.com/EMK-solutions/shared-packages/releases/download/ui-kit-v0.1.0/emk-ui-kit-0.1.0.tgz \
-  https://github.com/EMK-solutions/shared-packages/releases/download/auth-v0.1.0/emk-auth-0.1.0.tgz \
+  https://github.com/EMK-solutions/shared-packages/releases/download/auth-v0.2.0/emk-auth-0.2.0.tgz \
   react react-dom use-intl @supabase/supabase-js
 ```
 

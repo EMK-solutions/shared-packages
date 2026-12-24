@@ -7,6 +7,8 @@ export interface AuthServerClientOptions {
   url: string;
   publishableKey: string;
   cookieDomain?: string;
+  /** The same as in the browser client. */
+  cookieName?: string;
   /** True when the browser reached the site over HTTPS. See `isSecureRequest`. */
   secure: boolean;
   cookies: CookieMethodsServer;
@@ -15,7 +17,10 @@ export interface AuthServerClientOptions {
 /** Create a new client for each request. Never keep one in a global variable. */
 export function createAuthServerClient(options: AuthServerClientOptions): SupabaseClient {
   return createServerClient(options.url, options.publishableKey, {
-    cookieOptions: authCookieOptions({ domain: options.cookieDomain, secure: options.secure }),
+    cookieOptions: {
+      ...authCookieOptions({ domain: options.cookieDomain, secure: options.secure }),
+      ...(options.cookieName ? { name: options.cookieName } : {}),
+    },
     cookies: options.cookies,
   });
 }
