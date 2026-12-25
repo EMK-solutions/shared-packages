@@ -85,6 +85,8 @@ export interface AppPanelBrand {
   href: string;
   /** Tooltip of the link. */
   title?: string;
+  /** The address is a page of this app, so the click goes through `Link`. A plain anchor when omitted. */
+  inApp?: boolean;
 }
 
 export interface AppPanelProfileOption {

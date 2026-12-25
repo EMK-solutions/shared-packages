@@ -39,7 +39,8 @@ export function AppSidebar({
   activePath,
   sectionState,
 }: AppSidebarProps): React.JSX.Element {
-  const { texts } = usePanelHost();
+  const { Link, texts } = usePanelHost();
+  const BrandLink = brand?.inApp ? Link : "a";
   const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
   const { panelRef, panelToggleRef, focusHeaderToggle, layout, visible, iconExpanded, floatOverPage, applyBorder } = useSidebarStyle();
   const overlay = visible && floatOverPage;
@@ -73,13 +74,13 @@ export function AppSidebar({
       <SidebarHeader className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-1.5">
         <SidebarToggle buttonRef={panelToggleRef}>
           {brand && !profile.selector ? (
-            <a
+            <BrandLink
               href={brand.href}
               title={brand.title}
               className="min-w-0 flex-1 truncate rounded-md px-1 text-sm font-semibold text-sidebar-foreground outline-hidden hover:underline focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:hidden"
             >
               {brand.label}
-            </a>
+            </BrandLink>
           ) : null}
         </SidebarToggle>
       </SidebarHeader>
