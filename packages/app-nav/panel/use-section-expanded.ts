@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import type { AppPanelSectionState } from "./app-panel-types";
+import { useExpanded } from "./use-expanded";
 
 interface UseSectionExpandedInput {
   sectionState?: AppPanelSectionState;
@@ -23,20 +23,12 @@ export function useSectionExpanded({
   defaultExpanded,
   activeDestinationId,
 }: UseSectionExpandedInput): SectionExpandedState {
-  const [preferred, setPreferred] = useState(
-    () => sectionState?.readExpanded(profileId, sectionId) ?? defaultExpanded,
-  );
-  const [dismissedActiveId, setDismissedActiveId] = useState<string>();
-  const activeVisitExpands = activeDestinationId !== undefined
-    && dismissedActiveId !== activeDestinationId;
-  const expanded = activeVisitExpands || preferred;
-
-  const toggle = (): void => {
-    const next = !expanded;
-    setPreferred(next);
-    setDismissedActiveId(next ? undefined : activeDestinationId);
-    sectionState?.writeExpanded(profileId, sectionId, next);
-  };
+  const { expanded, toggle } = useExpanded({
+    readStored: () => sectionState?.readExpanded(profileId, sectionId),
+    writeStored: (next) => sectionState?.writeExpanded(profileId, sectionId, next),
+    defaultExpanded,
+    activeDestinationId,
+  });
 
   return { expanded, toggle };
 }

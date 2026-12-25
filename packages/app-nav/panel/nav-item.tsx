@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@emk/ui-kit/lib/utils";
+import { ChevronDown } from "lucide-react";
 import {
   SidebarMenuAction,
   SidebarMenuButton,
@@ -10,14 +12,28 @@ import type { AppPanelDestination } from "./app-panel-types";
 import { usePanelHost } from "./panel-host";
 import { useSidebarStyle } from "./use-sidebar-style";
 
+/** Folds and unfolds the app's content below the destination. */
+export interface NavItemContentToggle {
+  /** The id of the element that holds the content. */
+  contentId: string;
+  expanded: boolean;
+  expandLabel?: string;
+  collapseLabel?: string;
+  onToggle: () => void;
+  /** The person selects the destination itself. */
+  onSelect: () => void;
+}
+
 export function NavItem({
   destination,
   active,
   nested = false,
+  contentToggle,
 }: {
   destination: AppPanelDestination;
   active: boolean;
   nested?: boolean;
+  contentToggle?: NavItemContentToggle;
 }): React.JSX.Element {
   const { Link } = usePanelHost();
   const { isMobile, setOpenMobile } = useSidebar();
@@ -26,6 +42,10 @@ export function NavItem({
     // The sheet of a narrow screen is not the stored panel, so only a wide screen changes that one.
     if (isMobile) setOpenMobile(false);
     else onDestinationClick();
+  };
+  const selectDestination = (): void => {
+    contentToggle?.onSelect();
+    closePanel();
   };
   const Icon = destination.icon;
   const TrailingIcon = destination.trailingAction?.icon;
@@ -50,9 +70,15 @@ export function NavItem({
         asChild
         isActive={active}
         tooltip={destination.label}
-        className={`min-h-11 md:min-h-8 ${nested ? "pl-7 text-xs" : ""}`}
+        className={cn(
+          "min-h-11 md:min-h-8",
+          nested && "pl-7 text-xs",
+          // Space for two controls. A plain `pr-14` loses against the space that the button keeps for one.
+          contentToggle && TrailingIcon
+            && "group-has-data-[sidebar=menu-action]/menu-item:pr-20 md:group-has-data-[sidebar=menu-action]/menu-item:pr-14",
+        )}
       >
-        <Link href={destination.href} aria-current={active ? "page" : undefined} onClick={closePanel}>
+        <Link href={destination.href} aria-current={active ? "page" : undefined} onClick={selectDestination}>
           {Icon ? <Icon aria-hidden="true" /> : null}
           <span>{destination.label}</span>
         </Link>
@@ -64,9 +90,26 @@ export function NavItem({
           aria-label={destination.trailingAction.label}
           title={destination.trailingAction.label}
           onClick={destination.trailingAction.invoke}
-          className="opacity-100 [@media(hover:hover)]:md:opacity-0 md:group-hover/menu-item:opacity-100 md:focus-visible:opacity-100"
+          className={cn(
+            "opacity-100 [@media(hover:hover)]:md:opacity-0 md:group-hover/menu-item:opacity-100 md:focus-visible:opacity-100",
+            // Left of the toggle. Further away on a narrow screen, where the touch areas are larger.
+            contentToggle && "right-12 md:right-7",
+          )}
         >
           <TrailingIcon aria-hidden="true" />
+        </SidebarMenuAction>
+      ) : null}
+      {contentToggle ? (
+        <SidebarMenuAction
+          type="button"
+          aria-expanded={contentToggle.expanded}
+          aria-controls={contentToggle.contentId}
+          aria-label={`${contentToggle.expanded
+            ? contentToggle.collapseLabel ?? "Collapse"
+            : contentToggle.expandLabel ?? "Expand"} ${destination.label}`}
+          onClick={contentToggle.onToggle}
+        >
+          <ChevronDown aria-hidden="true" className={contentToggle.expanded ? "" : "-rotate-90"} />
         </SidebarMenuAction>
       ) : null}
     </SidebarMenuItem>

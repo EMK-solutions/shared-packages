@@ -10,6 +10,7 @@ export { DEFAULT_SIDEBAR_PREFERENCES, type SidebarPreferences } from "./panel/si
 export type { AppPanelLink, AppPanelLinkProps, AppPanelTexts } from "./panel/panel-host";
 export type {
   AppPanelBrand,
+  AppPanelContent,
   AppPanelDestination,
   AppPanelChildList,
   AppPanelIcon,

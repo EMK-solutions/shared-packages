@@ -25,6 +25,7 @@
     "./panel/app-shell": "./panel/app-shell.tsx",
     "./panel/app-sidebar": "./panel/app-sidebar.tsx",
     "./panel/destination-children": "./panel/destination-children.tsx",
+    "./panel/destination-row": "./panel/destination-row.tsx",
     "./panel/nav-item": "./panel/nav-item.tsx",
     "./panel/nav-section": "./panel/nav-section.tsx",
     "./panel/open-menu": "./panel/open-menu.ts",
@@ -39,6 +40,8 @@
     "./panel/sidebar-preferences": "./panel/sidebar-preferences.ts",
     "./panel/sidebar-toggle": "./panel/sidebar-toggle.tsx",
     "./panel/testing/screen-width": "./panel/testing/screen-width.ts",
+    "./panel/use-content-expanded": "./panel/use-content-expanded.ts",
+    "./panel/use-expanded": "./panel/use-expanded.ts",
     "./panel/use-panel-focus": "./panel/use-panel-focus.ts",
     "./panel/use-preference-store": "./panel/use-preference-store.ts",
     "./panel/use-section-expanded": "./panel/use-section-expanded.ts",
@@ -122,6 +125,10 @@
         "types": "./dist/panel/destination-children.d.ts",
         "default": "./dist/panel/destination-children.js"
       },
+      "./panel/destination-row": {
+        "types": "./dist/panel/destination-row.d.ts",
+        "default": "./dist/panel/destination-row.js"
+      },
       "./panel/nav-item": {
         "types": "./dist/panel/nav-item.d.ts",
         "default": "./dist/panel/nav-item.js"
@@ -173,6 +180,14 @@
       "./panel/sidebar-toggle": {
         "types": "./dist/panel/sidebar-toggle.d.ts",
         "default": "./dist/panel/sidebar-toggle.js"
+      },
+      "./panel/use-content-expanded": {
+        "types": "./dist/panel/use-content-expanded.d.ts",
+        "default": "./dist/panel/use-content-expanded.js"
+      },
+      "./panel/use-expanded": {
+        "types": "./dist/panel/use-expanded.d.ts",
+        "default": "./dist/panel/use-expanded.js"
       },
       "./panel/use-panel-focus": {
         "types": "./dist/panel/use-panel-focus.d.ts",
