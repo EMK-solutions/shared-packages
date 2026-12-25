@@ -1,4 +1,4 @@
-import type { ComponentType, SVGProps } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 import type { DestinationMatch } from "./app-panel-matching";
 
 export type AppPanelIcon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -35,6 +35,18 @@ export interface AppPanelChildList {
   clearSearchLabel: string;
 }
 
+/** The app's own content below a destination, such as a tree. */
+export interface AppPanelContent {
+  /** Not rendered while it is folded, so its own React state is lost then. */
+  body: ReactNode;
+  /** Used when nothing is stored. Folded when omitted. */
+  defaultExpanded?: boolean;
+  /** Goes before the label of the destination, in the name of the toggle. "Expand" when omitted. */
+  expandLabel?: string;
+  /** "Collapse" when omitted. */
+  collapseLabel?: string;
+}
+
 export interface AppPanelDestination {
   id: string;
   label: string;
@@ -45,6 +57,8 @@ export interface AppPanelDestination {
   disabledLabel?: string;
   children?: AppPanelChildList;
   trailingAction?: AppPanelIconAction;
+  /** Shown below the destination, and below its `children`. Not for a row of a child list. */
+  content?: AppPanelContent;
 }
 
 export interface AppPanelSection {
@@ -57,10 +71,12 @@ export interface AppPanelSection {
   collapseLabel?: string;
 }
 
-/** Which sections are open. The app decides where that is stored, and for whom. */
+/** Which sections, and which content below a destination, are open. The app decides where that is stored, and for whom. */
 export interface AppPanelSectionState {
   readExpanded: (profileId: string, sectionId: string) => boolean | undefined;
   writeExpanded: (profileId: string, sectionId: string, expanded: boolean) => void;
+  readContentExpanded?: (profileId: string, destinationId: string) => boolean | undefined;
+  writeContentExpanded?: (profileId: string, destinationId: string, expanded: boolean) => void;
 }
 
 /** The name of the app at the top of the panel. */
@@ -69,6 +85,8 @@ export interface AppPanelBrand {
   href: string;
   /** Tooltip of the link. */
   title?: string;
+  /** The address is a page of this app, so the click goes through `Link`. A plain anchor when omitted. */
+  inApp?: boolean;
 }
 
 export interface AppPanelProfileOption {

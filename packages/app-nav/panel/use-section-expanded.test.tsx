@@ -46,4 +46,14 @@ describe("useSectionExpanded", () => {
     rerender({ activeDestinationId: "projects" });
     expect(result.current.expanded).toBe(true);
   });
+
+  it("keeps the default of the first render", () => {
+    const { result, rerender } = renderHook(
+      ({ defaultExpanded }: { defaultExpanded: boolean }) =>
+        useSectionExpanded({ profileId: "core", sectionId: "workspace", defaultExpanded }),
+      { initialProps: { defaultExpanded: false } },
+    );
+    rerender({ defaultExpanded: true });
+    expect(result.current.expanded).toBe(false);
+  });
 });

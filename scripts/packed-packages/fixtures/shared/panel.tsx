@@ -36,6 +36,14 @@ const profile: AppPanelProfile = {
       actions: { search: { id: "search", label: "Search projects", invoke: nothing } },
       destinations: [
         { id: "home", label: "Start page", href: "/", icon: DotIcon, match: "exact" },
+        {
+          id: "library",
+          label: "Library",
+          href: "/library",
+          icon: DotIcon,
+          trailingAction: { id: "add", label: "Add a shelf", icon: DotIcon, invoke: nothing },
+          content: { defaultExpanded: true, body: <p>Shelf list</p> },
+        },
         { id: "later", label: "Reports", href: "/reports", icon: DotIcon, disabled: true },
         {
           id: "projects",
@@ -70,6 +78,7 @@ export function Panel({ preferences, activePath, Link, children }: PanelProps): 
     <AppShell
       storagePrefix="packed"
       initialPreferences={preferences}
+      panelWidth="20rem"
       Link={Link}
       profile={profile}
       activePath={activePath}

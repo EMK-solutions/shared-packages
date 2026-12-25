@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useIsMobile } from "../hooks/use-mobile";
 import { SidebarProvider } from "../ui/sidebar";
 import { isMenuOpen, isTooltipOpen } from "./open-menu";
@@ -11,8 +11,8 @@ import {
   nextAfterShortcut,
   type PanelControlState,
 } from "./panel-edge-toggle";
-import { writeSidebarEdgeReveal, writeSidebarFloat, writeSidebarHideOnItem, writeSidebarPreferences } from "./sidebar-cookies";
 import { usePanelFocus, type PanelFocus } from "./use-panel-focus";
+import { usePreferenceStore } from "./use-preference-store";
 import { hidesPanelOnDestination, type SidebarLayout, type SidebarPreferences } from "./sidebar-preferences";
 
 interface SidebarStyleContextValue extends PanelControlState, Omit<PanelFocus, "noteFocus"> {
@@ -33,6 +33,8 @@ interface SidebarStyleContextValue extends PanelControlState, Omit<PanelFocus, "
   applyBorder: () => void;
   /** A list item click. Hides when that option or float is on, otherwise returns a full Icons-only panel to the rail. */
   onDestinationClick: () => void;
+  /** A click on a destination with content. Hides like any destination, otherwise widens the rail for now, to show the content. */
+  onContentDestinationClick: () => void;
   hide: () => void;
 }
 
@@ -72,10 +74,16 @@ function useEscapeToHide(floating: boolean, hide: () => void): void {
 export function SidebarStyleProvider({
   storagePrefix,
   initialPreferences,
+  writePreferences,
+  panelWidth,
   children,
 }: {
   storagePrefix: string;
   initialPreferences: SidebarPreferences;
+  /** Stores the layout in place of the cookies. */
+  writePreferences?: (preferences: SidebarPreferences) => void;
+  /** Width of the full panel as a CSS length. The default of `SidebarProvider` when omitted. */
+  panelWidth?: string;
   children: ReactNode;
 }): React.JSX.Element {
   const [state, setState] = useState<PanelControlState>({
@@ -89,12 +97,13 @@ export function SidebarStyleProvider({
   const { layout, visible, iconExpanded } = state;
   const isMobile = useIsMobile();
   const { panelRef, panelToggleRef, headerToggleRef, focusHeaderToggle, noteFocus } = usePanelFocus(visible);
+  const store = usePreferenceStore({ storagePrefix, initialPreferences, writePreferences });
 
   const commit = useCallback((next: PanelControlState) => {
     noteFocus(next.visible);
     setState(next);
-    writeSidebarPreferences(storagePrefix, next.layout, next.visible);
-  }, [noteFocus, storagePrefix]);
+    store({ layout: next.layout, visible: next.visible });
+  }, [noteFocus, store]);
 
   const setLayout = useCallback((next: SidebarLayout) => {
     commit({ layout: next, visible: true, iconExpanded: false });
@@ -112,21 +121,21 @@ export function SidebarStyleProvider({
 
   const setEdgeReveal = useCallback((next: boolean) => {
     setEdgeRevealState(next);
-    writeSidebarEdgeReveal(storagePrefix, next);
-  }, [storagePrefix]);
+    store({ edgeReveal: next });
+  }, [store]);
 
   const setFloatOverPage = useCallback((next: boolean) => {
     setFloatState(next);
-    writeSidebarFloat(storagePrefix, next);
-  }, [storagePrefix]);
+    store({ floatOverPage: next });
+  }, [store]);
 
   const setHideOnItemSelect = useCallback((next: boolean) => {
     if (floatOverPage) {
       return;
     }
     setHideState(next);
-    writeSidebarHideOnItem(storagePrefix, next);
-  }, [floatOverPage, storagePrefix]);
+    store({ hideOnItemSelect: next });
+  }, [floatOverPage, store]);
 
   const applyBorder = useCallback(() => {
     const next = nextAfterBorder(state);
@@ -150,6 +159,15 @@ export function SidebarStyleProvider({
       hide();
     } else if (iconExpanded) {
       setState({ layout, visible, iconExpanded: false });
+    }
+  }, [floatOverPage, hide, hideOnItemSelect, iconExpanded, layout, visible]);
+
+  const onContentDestinationClick = useCallback(() => {
+    if (hidesPanelOnDestination(floatOverPage, hideOnItemSelect)) {
+      hide();
+    } else if (layout === "icon" && !iconExpanded) {
+      // The temporary width of Icons only is not stored.
+      setState({ layout, visible, iconExpanded: true });
     }
   }, [floatOverPage, hide, hideOnItemSelect, iconExpanded, layout, visible]);
 
@@ -179,14 +197,18 @@ export function SidebarStyleProvider({
       showPanel,
       applyBorder,
       onDestinationClick,
+      onContentDestinationClick,
       hide,
     }),
-    [panelRef, panelToggleRef, headerToggleRef, focusHeaderToggle, layout, visible, iconExpanded, floatOverPage, setFloatOverPage, hideOnItemSelect, setHideOnItemSelect, edgeReveal, setEdgeReveal, setLayout, toggleIcon, showPanel, applyBorder, onDestinationClick, hide],
+    [panelRef, panelToggleRef, headerToggleRef, focusHeaderToggle, layout, visible, iconExpanded, floatOverPage, setFloatOverPage, hideOnItemSelect, setHideOnItemSelect, edgeReveal, setEdgeReveal, setLayout, toggleIcon, showPanel, applyBorder, onDestinationClick, onContentDestinationClick, hide],
   );
+
+  // No key without a width: a key with `undefined` would remove the default.
+  const widthStyle = panelWidth ? ({ "--sidebar-width": panelWidth } as CSSProperties) : undefined;
 
   return (
     <SidebarStyleContext.Provider value={value}>
-      <SidebarProvider open={isDockedOpen(state, floatOverPage)} onToggle={onShortcut}>
+      <SidebarProvider open={isDockedOpen(state, floatOverPage)} onToggle={onShortcut} style={widthStyle}>
         {children}
       </SidebarProvider>
     </SidebarStyleContext.Provider>

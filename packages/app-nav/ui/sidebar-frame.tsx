@@ -173,12 +173,16 @@ const SidebarRail = React.forwardRef<
       onClick={toggleSidebar}
       title="Panel border"
       className={cn(
-        "absolute inset-y-0 z-20 hidden w-4 cursor-pointer -translate-x-1/2 transition-all ease-linear after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-sidebar-border group-data-[side=left]:-right-4 group-data-[side=right]:left-0 sm:flex",
+        // Only outside of the panel, or it covers the scrollbar of the content.
+        "absolute inset-y-0 z-20 hidden w-2 cursor-pointer transition-all ease-linear group-data-[side=left]:-right-2 group-data-[side=right]:-left-2 sm:flex",
+        // The line on the edge of the panel.
+        "after:absolute after:inset-y-0 after:w-[2px] hover:after:bg-sidebar-border group-data-[side=left]:after:left-0 group-data-[side=right]:after:right-0",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
         "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
-        "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
-        "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
-        "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
+        // Off the screen, a strip with the line on its far side stands for the panel.
+        "hover:group-data-[collapsible=offcanvas]:bg-sidebar [[data-side=left][data-collapsible=offcanvas]_&]:after:left-full [[data-side=right][data-collapsible=offcanvas]_&]:after:right-full",
+        // A panel that floats over the page is offcanvas too, but it is shown.
+        "in-data-[peek=true]:bg-transparent! in-data-[peek=true]:after:left-0!",
         className,
       )}
       {...props}

@@ -1,9 +1,8 @@
 "use client";
 
-import { Fragment, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { SidebarGroup, SidebarMenu } from "../ui/sidebar";
-import { DestinationChildren } from "./destination-children";
-import { NavItem } from "./nav-item";
+import { DestinationRow } from "./destination-row";
 import { SectionHeading } from "./section-heading";
 import { SectionSearch } from "./section-search";
 import { sectionDestinations } from "./app-panel-destinations";
@@ -74,19 +73,14 @@ export function NavSection({
           ) : null}
           <SidebarMenu>
             {section.destinations.map((destination) => (
-              <Fragment key={destination.id}>
-                <NavItem
-                  destination={destination}
-                  active={destination.id === activeDestinationId}
-                />
-                {destination.children ? (
-                  <DestinationChildren
-                    list={destination.children}
-                    activeDestinationId={activeDestinationId}
-                    searchQuery={searchQuery}
-                  />
-                ) : null}
-              </Fragment>
+              <DestinationRow
+                key={destination.id}
+                destination={destination}
+                activeDestinationId={activeDestinationId}
+                searchQuery={searchQuery}
+                profileId={profileId}
+                sectionState={sectionState}
+              />
             ))}
           </SidebarMenu>
         </>

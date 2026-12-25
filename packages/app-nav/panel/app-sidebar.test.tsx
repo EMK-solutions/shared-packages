@@ -4,7 +4,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppSidebar } from "./app-sidebar";
-import type { AppPanelProfile } from "./app-panel-types";
+import type { AppPanelBrand, AppPanelProfile } from "./app-panel-types";
+import { PanelHostProvider, type AppPanelLink, type AppPanelLinkProps } from "./panel-host";
 import { DEFAULT_SIDEBAR_PREFERENCES } from "./sidebar-preferences";
 import { SidebarStyleProvider } from "./use-sidebar-style";
 
@@ -30,6 +31,25 @@ function renderSidebar(panelProfile: AppPanelProfile): void {
       <AppSidebar brand={{ label: "Example app", href: "/start", title: "Public site" }} activePath="/" profile={panelProfile} />
     </SidebarStyleProvider>,
   );
+}
+
+function AppLink({ href, ...props }: AppPanelLinkProps): React.JSX.Element {
+  return <a data-app-link="true" href={href} {...props} />;
+}
+
+function renderBrand(options: Pick<AppPanelBrand, "inApp">, Link?: AppPanelLink): HTMLElement {
+  render(
+    <PanelHostProvider Link={Link}>
+      <SidebarStyleProvider storagePrefix="test" initialPreferences={DEFAULT_SIDEBAR_PREFERENCES}>
+        <AppSidebar
+          brand={{ label: "Example app", href: "/start", title: "Start page", ...options }}
+          activePath="/"
+          profile={{ ...profile, selector: undefined }}
+        />
+      </SidebarStyleProvider>
+    </PanelHostProvider>,
+  );
+  return screen.getByRole("link", { name: "Example app" });
 }
 
 function collapsedStyle(): string | null {
@@ -91,5 +111,27 @@ describe("AppSidebar icons-only header", () => {
     const brand = screen.getByRole("link", { name: "Example app" });
     expect(brand.getAttribute("href")).toBe("/start");
     expect(brand.getAttribute("title")).toBe("Public site");
+  });
+});
+
+describe("AppSidebar brand", () => {
+  it("is the link of the app with inApp", () => {
+    const brand = renderBrand({ inApp: true }, AppLink);
+    expect(brand.getAttribute("data-app-link")).toBe("true");
+    expect(brand.getAttribute("href")).toBe("/start");
+    expect(brand.getAttribute("title")).toBe("Start page");
+  });
+
+  it("is a plain anchor without inApp, also when the app has a link", () => {
+    const brand = renderBrand({}, AppLink);
+    expect(brand.hasAttribute("data-app-link")).toBe(false);
+    expect(brand.getAttribute("href")).toBe("/start");
+  });
+
+  it("is a plain anchor with inApp when the app has no link", () => {
+    const brand = renderBrand({ inApp: true });
+    expect(brand.tagName).toBe("A");
+    expect(brand.hasAttribute("data-app-link")).toBe(false);
+    expect(brand.getAttribute("href")).toBe("/start");
   });
 });
