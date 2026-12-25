@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from "vitest";
-import { readSidebarPreferences, writeSidebarEdgeReveal, writeSidebarFloat, writeSidebarHideOnItem, writeSidebarPreferences } from "./sidebar-cookies";
+import { readSidebarPreferences, writeSidebarChange, writeSidebarEdgeReveal, writeSidebarFloat, writeSidebarHideOnItem, writeSidebarPreferences } from "./sidebar-cookies";
 import { DEFAULT_SIDEBAR_PREFERENCES, type SidebarPreferences } from "./sidebar-preferences";
 
 afterEach(() => {
@@ -65,5 +65,10 @@ describe("the write functions", () => {
       hideOnItemSelect: true,
     });
     expect(readSidebarPreferences(document.cookie, "b")).toEqual(DEFAULT_SIDEBAR_PREFERENCES);
+  });
+
+  it("write only the values of a change, also false", () => {
+    writeSidebarChange("a", { visible: false, floatOverPage: undefined, hideOnItemSelect: true });
+    expect(document.cookie.split("; ").sort()).toEqual(["a_sidebar_hide_on_item=true", "a_sidebar_visible=false"]);
   });
 });

@@ -11,8 +11,8 @@ import {
   nextAfterShortcut,
   type PanelControlState,
 } from "./panel-edge-toggle";
-import { writeSidebarEdgeReveal, writeSidebarFloat, writeSidebarHideOnItem, writeSidebarPreferences } from "./sidebar-cookies";
 import { usePanelFocus, type PanelFocus } from "./use-panel-focus";
+import { usePreferenceStore } from "./use-preference-store";
 import { hidesPanelOnDestination, type SidebarLayout, type SidebarPreferences } from "./sidebar-preferences";
 
 interface SidebarStyleContextValue extends PanelControlState, Omit<PanelFocus, "noteFocus"> {
@@ -72,10 +72,13 @@ function useEscapeToHide(floating: boolean, hide: () => void): void {
 export function SidebarStyleProvider({
   storagePrefix,
   initialPreferences,
+  writePreferences,
   children,
 }: {
   storagePrefix: string;
   initialPreferences: SidebarPreferences;
+  /** Stores the layout in place of the cookies. */
+  writePreferences?: (preferences: SidebarPreferences) => void;
   children: ReactNode;
 }): React.JSX.Element {
   const [state, setState] = useState<PanelControlState>({
@@ -89,12 +92,13 @@ export function SidebarStyleProvider({
   const { layout, visible, iconExpanded } = state;
   const isMobile = useIsMobile();
   const { panelRef, panelToggleRef, headerToggleRef, focusHeaderToggle, noteFocus } = usePanelFocus(visible);
+  const store = usePreferenceStore({ storagePrefix, initialPreferences, writePreferences });
 
   const commit = useCallback((next: PanelControlState) => {
     noteFocus(next.visible);
     setState(next);
-    writeSidebarPreferences(storagePrefix, next.layout, next.visible);
-  }, [noteFocus, storagePrefix]);
+    store({ layout: next.layout, visible: next.visible });
+  }, [noteFocus, store]);
 
   const setLayout = useCallback((next: SidebarLayout) => {
     commit({ layout: next, visible: true, iconExpanded: false });
@@ -112,21 +116,21 @@ export function SidebarStyleProvider({
 
   const setEdgeReveal = useCallback((next: boolean) => {
     setEdgeRevealState(next);
-    writeSidebarEdgeReveal(storagePrefix, next);
-  }, [storagePrefix]);
+    store({ edgeReveal: next });
+  }, [store]);
 
   const setFloatOverPage = useCallback((next: boolean) => {
     setFloatState(next);
-    writeSidebarFloat(storagePrefix, next);
-  }, [storagePrefix]);
+    store({ floatOverPage: next });
+  }, [store]);
 
   const setHideOnItemSelect = useCallback((next: boolean) => {
     if (floatOverPage) {
       return;
     }
     setHideState(next);
-    writeSidebarHideOnItem(storagePrefix, next);
-  }, [floatOverPage, storagePrefix]);
+    store({ hideOnItemSelect: next });
+  }, [floatOverPage, store]);
 
   const applyBorder = useCallback(() => {
     const next = nextAfterBorder(state);

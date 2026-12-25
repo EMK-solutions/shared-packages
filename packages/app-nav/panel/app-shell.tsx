@@ -21,6 +21,8 @@ export interface AppShellProps {
   storagePrefix: string;
   /** The stored layout, read before the first render. */
   initialPreferences: SidebarPreferences;
+  /** Stores the layout in place of the cookies. Gets all values after each change. Cookies are written when omitted. */
+  writePreferences?: (preferences: SidebarPreferences) => void;
   /** The link of the app's router. A plain anchor when omitted. */
   Link?: AppPanelLink;
   /** Translations of the panel's own texts. English when omitted. */
@@ -43,7 +45,7 @@ function PanelFrame({
   activePath,
   sectionState,
   children,
-}: Omit<AppShellProps, "storagePrefix" | "initialPreferences" | "Link" | "texts">): React.JSX.Element {
+}: Omit<AppShellProps, "storagePrefix" | "initialPreferences" | "writePreferences" | "Link" | "texts">): React.JSX.Element {
   const { visible, floatOverPage, hide } = useSidebarStyle();
   // A menu closes on the pointer down, before the click that follows it.
   const menuWasOpen = useRef(false);
@@ -88,10 +90,21 @@ function PanelFrame({
  * Workspace frame: collapsible sidebar, fixed header, and a content area that owns scrolling.
  * Pages that need their own fixed toolbars can fill the content height with `h-full`.
  */
-export function AppShell({ storagePrefix, initialPreferences, Link, texts, ...props }: AppShellProps): React.JSX.Element {
+export function AppShell({
+  storagePrefix,
+  initialPreferences,
+  writePreferences,
+  Link,
+  texts,
+  ...props
+}: AppShellProps): React.JSX.Element {
   return (
     <PanelHostProvider Link={Link} texts={texts}>
-      <SidebarStyleProvider storagePrefix={storagePrefix} initialPreferences={initialPreferences}>
+      <SidebarStyleProvider
+        storagePrefix={storagePrefix}
+        initialPreferences={initialPreferences}
+        writePreferences={writePreferences}
+      >
         <PanelFrame {...props} />
       </SidebarStyleProvider>
     </PanelHostProvider>

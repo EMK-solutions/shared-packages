@@ -40,6 +40,7 @@
     "./panel/sidebar-toggle": "./panel/sidebar-toggle.tsx",
     "./panel/testing/screen-width": "./panel/testing/screen-width.ts",
     "./panel/use-panel-focus": "./panel/use-panel-focus.ts",
+    "./panel/use-preference-store": "./panel/use-preference-store.ts",
     "./panel/use-section-expanded": "./panel/use-section-expanded.ts",
     "./panel/use-sidebar-style": "./panel/use-sidebar-style.tsx",
     "./panel/workspace-header": "./panel/workspace-header.tsx",
@@ -176,6 +177,10 @@
       "./panel/use-panel-focus": {
         "types": "./dist/panel/use-panel-focus.d.ts",
         "default": "./dist/panel/use-panel-focus.js"
+      },
+      "./panel/use-preference-store": {
+        "types": "./dist/panel/use-preference-store.d.ts",
+        "default": "./dist/panel/use-preference-store.js"
       },
       "./panel/use-section-expanded": {
         "types": "./dist/panel/use-section-expanded.d.ts",
