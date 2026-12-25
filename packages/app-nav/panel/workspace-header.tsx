@@ -13,9 +13,12 @@ import type { AppPanelProfile } from "./app-panel-types";
 export function WorkspaceHeader({
   profile,
   activePath,
+  pageTitle,
 }: {
   profile: AppPanelProfile;
   activePath: string;
+  /** Wins over the label of the active destination, unless it is empty. */
+  pageTitle?: string;
 }): React.JSX.Element {
   const { visible, headerToggleRef } = useSidebarStyle();
   const destinations = profileDestinations(profile);
@@ -28,7 +31,7 @@ export function WorkspaceHeader({
     })),
   );
   const activeProfileDestination = destinations.find((destination) => destination.id === activeProfileDestinationId);
-  const title = activeProfileDestination?.label ?? profile.label;
+  const title = pageTitle || activeProfileDestination?.label || profile.label;
   // A shown panel has its own toggle on a wide screen. CSS decides, because the server does not know the width.
   const narrowOnly = visible && "md:hidden";
 

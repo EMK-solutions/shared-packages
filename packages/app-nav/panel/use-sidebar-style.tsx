@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useIsMobile } from "../hooks/use-mobile";
 import { SidebarProvider } from "../ui/sidebar";
 import { isMenuOpen, isTooltipOpen } from "./open-menu";
@@ -75,12 +75,15 @@ export function SidebarStyleProvider({
   storagePrefix,
   initialPreferences,
   writePreferences,
+  panelWidth,
   children,
 }: {
   storagePrefix: string;
   initialPreferences: SidebarPreferences;
   /** Stores the layout in place of the cookies. */
   writePreferences?: (preferences: SidebarPreferences) => void;
+  /** Width of the full panel as a CSS length. The default of `SidebarProvider` when omitted. */
+  panelWidth?: string;
   children: ReactNode;
 }): React.JSX.Element {
   const [state, setState] = useState<PanelControlState>({
@@ -200,9 +203,12 @@ export function SidebarStyleProvider({
     [panelRef, panelToggleRef, headerToggleRef, focusHeaderToggle, layout, visible, iconExpanded, floatOverPage, setFloatOverPage, hideOnItemSelect, setHideOnItemSelect, edgeReveal, setEdgeReveal, setLayout, toggleIcon, showPanel, applyBorder, onDestinationClick, onContentDestinationClick, hide],
   );
 
+  // No key without a width: a key with `undefined` would remove the default.
+  const widthStyle = panelWidth ? ({ "--sidebar-width": panelWidth } as CSSProperties) : undefined;
+
   return (
     <SidebarStyleContext.Provider value={value}>
-      <SidebarProvider open={isDockedOpen(state, floatOverPage)} onToggle={onShortcut}>
+      <SidebarProvider open={isDockedOpen(state, floatOverPage)} onToggle={onShortcut} style={widthStyle}>
         {children}
       </SidebarProvider>
     </SidebarStyleContext.Provider>
