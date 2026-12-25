@@ -33,6 +33,8 @@ interface SidebarStyleContextValue extends PanelControlState, Omit<PanelFocus, "
   applyBorder: () => void;
   /** A list item click. Hides when that option or float is on, otherwise returns a full Icons-only panel to the rail. */
   onDestinationClick: () => void;
+  /** A click on a destination with content. Hides like any destination, otherwise widens the rail for now, to show the content. */
+  onContentDestinationClick: () => void;
   hide: () => void;
 }
 
@@ -157,6 +159,15 @@ export function SidebarStyleProvider({
     }
   }, [floatOverPage, hide, hideOnItemSelect, iconExpanded, layout, visible]);
 
+  const onContentDestinationClick = useCallback(() => {
+    if (hidesPanelOnDestination(floatOverPage, hideOnItemSelect)) {
+      hide();
+    } else if (layout === "icon" && !iconExpanded) {
+      // The temporary width of Icons only is not stored.
+      setState({ layout, visible, iconExpanded: true });
+    }
+  }, [floatOverPage, hide, hideOnItemSelect, iconExpanded, layout, visible]);
+
   const onShortcut = useCallback(() => {
     commit(nextAfterShortcut(state));
   }, [commit, state]);
@@ -183,9 +194,10 @@ export function SidebarStyleProvider({
       showPanel,
       applyBorder,
       onDestinationClick,
+      onContentDestinationClick,
       hide,
     }),
-    [panelRef, panelToggleRef, headerToggleRef, focusHeaderToggle, layout, visible, iconExpanded, floatOverPage, setFloatOverPage, hideOnItemSelect, setHideOnItemSelect, edgeReveal, setEdgeReveal, setLayout, toggleIcon, showPanel, applyBorder, onDestinationClick, hide],
+    [panelRef, panelToggleRef, headerToggleRef, focusHeaderToggle, layout, visible, iconExpanded, floatOverPage, setFloatOverPage, hideOnItemSelect, setHideOnItemSelect, edgeReveal, setEdgeReveal, setLayout, toggleIcon, showPanel, applyBorder, onDestinationClick, onContentDestinationClick, hide],
   );
 
   return (

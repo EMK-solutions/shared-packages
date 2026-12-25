@@ -40,6 +40,7 @@
     "./panel/sidebar-preferences": "./panel/sidebar-preferences.ts",
     "./panel/sidebar-toggle": "./panel/sidebar-toggle.tsx",
     "./panel/testing/screen-width": "./panel/testing/screen-width.ts",
+    "./panel/use-app-panel-item-select": "./panel/use-app-panel-item-select.ts",
     "./panel/use-content-expanded": "./panel/use-content-expanded.ts",
     "./panel/use-expanded": "./panel/use-expanded.ts",
     "./panel/use-panel-focus": "./panel/use-panel-focus.ts",
@@ -180,6 +181,10 @@
       "./panel/sidebar-toggle": {
         "types": "./dist/panel/sidebar-toggle.d.ts",
         "default": "./dist/panel/sidebar-toggle.js"
+      },
+      "./panel/use-app-panel-item-select": {
+        "types": "./dist/panel/use-app-panel-item-select.d.ts",
+        "default": "./dist/panel/use-app-panel-item-select.js"
       },
       "./panel/use-content-expanded": {
         "types": "./dist/panel/use-content-expanded.d.ts",

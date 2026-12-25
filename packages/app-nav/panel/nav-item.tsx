@@ -10,6 +10,7 @@ import {
 } from "../ui/sidebar";
 import type { AppPanelDestination } from "./app-panel-types";
 import { usePanelHost } from "./panel-host";
+import { useAppPanelItemSelect } from "./use-app-panel-item-select";
 import { useSidebarStyle } from "./use-sidebar-style";
 
 /** Folds and unfolds the app's content below the destination. */
@@ -36,16 +37,14 @@ export function NavItem({
   contentToggle?: NavItemContentToggle;
 }): React.JSX.Element {
   const { Link } = usePanelHost();
-  const { isMobile, setOpenMobile } = useSidebar();
-  const { onDestinationClick } = useSidebarStyle();
-  const closePanel = (): void => {
-    // The sheet of a narrow screen is not the stored panel, so only a wide screen changes that one.
-    if (isMobile) setOpenMobile(false);
-    else onDestinationClick();
-  };
+  const { isMobile } = useSidebar();
+  const { onContentDestinationClick } = useSidebarStyle();
+  const selectItem = useAppPanelItemSelect();
   const selectDestination = (): void => {
     contentToggle?.onSelect();
-    closePanel();
+    // The rail has no room for the content, so a wide screen shows it in the full panel.
+    if (contentToggle && !isMobile) onContentDestinationClick();
+    else selectItem();
   };
   const Icon = destination.icon;
   const TrailingIcon = destination.trailingAction?.icon;
