@@ -16,7 +16,7 @@ import { packageErrors } from "./package-errors.mjs";
 
 const PACKAGES = ["ui-kit", "auth", "app-nav", "accounts", "billing"];
 const APPS = ["logic", "vite", "next"];
-const TEXTS = ["Google", "GitHub", "Send code", "Start page", "Website", "Browse all", "Main product", "Account", "Credits left"];
+const TEXTS = ["Google", "GitHub", "Send code", "Start page", "Website", "Browse all", "Shelf list", "Main product", "Account", "Credits left"];
 /** Stored by an earlier visit. Both apps read it before the first render. */
 const PANEL_COOKIE = "packed_sidebar_layout=icon";
 const PANEL_WITH_STORED_LAYOUT = 'data-layout="icon"';

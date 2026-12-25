@@ -1,6 +1,6 @@
 {
   "name": "@emk/app-nav",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Shared app navigation: a left panel with sections, child lists and stored display modes, and the frame around the page. Knows no router, translations or sign-in.",
