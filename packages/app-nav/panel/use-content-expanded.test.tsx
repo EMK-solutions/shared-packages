@@ -2,7 +2,7 @@
 
 import { act, renderHook, type RenderHookResult } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { AppPanelSectionState } from "./app-panel-types";
+import type { AppPanelContent, AppPanelSectionState } from "./app-panel-types";
 import { useContentExpanded } from "./use-content-expanded";
 import type { ExpandedState } from "./use-expanded";
 
@@ -47,6 +47,26 @@ describe("useContentExpanded", () => {
       expect(renderContent({ sectionState, defaultExpanded: true }).result.current.expanded).toBe(true);
       expect(renderContent({ sectionState }).result.current.expanded).toBe(false);
     }
+  });
+
+  it.each([
+    { stored: undefined, expanded: true },
+    { stored: false, expanded: false },
+  ])("uses the default of content that comes later, with $stored stored", ({ stored, expanded }) => {
+    const sectionState = stateWith(stored);
+    const { result, rerender } = renderHook(
+      ({ content }: { content?: AppPanelContent }) => useContentExpanded({
+        sectionState,
+        profileId: "core",
+        destination: { id: "library", label: "Library", href: "/library", content },
+        active: false,
+      }),
+      { initialProps: {} },
+    );
+    expect(result.current.expanded).toBe(false);
+    rerender({ content: { body: "Shelf list", defaultExpanded: true } });
+    expect(result.current.expanded).toBe(expanded);
+    expect(sectionState.writeContentExpanded).not.toHaveBeenCalled();
   });
 
   it("unfolds for the active destination without a write, and returns to the stored choice", () => {

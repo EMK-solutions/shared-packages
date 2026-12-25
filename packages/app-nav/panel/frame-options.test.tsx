@@ -19,7 +19,7 @@ const profile: AppPanelProfile = {
   }],
 };
 
-type FrameOptions = Pick<AppShellProps, "panelWidth" | "fullWidthPage" | "pageTitle">;
+type FrameOptions = Pick<Partial<AppShellProps>, "profile" | "panelWidth" | "fullWidthPage" | "pageTitle">;
 
 function renderShell(options: FrameOptions = {}): void {
   render(
@@ -58,6 +58,14 @@ describe("the frame without options", () => {
     expect(widthAt(pageArea(), "--sidebar-width")).toBe("16rem");
     expect(pageArea().className).toBe("mx-auto flex min-h-0 w-full max-w-[120rem] flex-1 flex-col overflow-auto");
     expect(titles()).toEqual(["Library"]);
+  });
+
+  it("has an empty title when the label of the active destination is empty", () => {
+    const [section] = profile.sections;
+    renderShell({
+      profile: { ...profile, sections: [{ ...section, destinations: [{ id: "library", label: "", href: "/library" }] }] },
+    });
+    expect(titles()).toEqual([""]);
   });
 });
 

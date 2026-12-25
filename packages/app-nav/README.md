@@ -262,7 +262,7 @@ export function libraryDestination(openShelf: (name: string) => void): AppPanelD
 `expandLabel` and `collapseLabel` of `content` translate the name of the toggle.
 
 - **When it unfolds.** At first as `readContentExpanded` says, else `defaultExpanded`, else it is folded. It is also unfolded while its destination is active, and a click on the destination unfolds it again. Only the toggle stores a choice, and folding wins over an active destination.
-- **Folded content is not rendered**, so its own React state is lost. Keep outside of it what must stay. The same happens when the person folds the whole section. In icons only and in a hidden panel, unfolded content stays rendered.
+- **Folded content is not rendered**, so its own React state is lost. Keep outside of it what must stay. The same happens when the person folds the whole section. On a wide screen, unfolded content stays rendered in icons only and in a hidden panel. On a narrow screen, closing the sheet removes the content, so it starts again from the stored choice.
 - **A click in the content never changes the panel.** For the click that chooses an item, call the function from `useAppPanelItemSelect()`. It does what a click on a destination does: it closes the sheet of a narrow screen, hides a panel that floats or closes on a click, and returns a widened panel to icons only. The hook works only in a component inside `body`.
 - **The panel scrolls in both directions.** Wide content scrolls the panel sideways. Content that needs its own scroll area brings one.
 - **Icons only hides the content.** Selecting the destination there widens the panel, without storing that. A panel that closes on a click hides instead, as for every destination.

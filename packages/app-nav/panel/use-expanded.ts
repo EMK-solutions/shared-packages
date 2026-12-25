@@ -6,6 +6,7 @@ interface UseExpandedInput {
   /** Runs once, for the first state. */
   readStored: () => boolean | undefined;
   writeStored: (expanded: boolean) => void;
+  /** Counts on every render until there is a choice of the person or a stored one. */
   defaultExpanded: boolean;
   /** Set while the active destination is one that unfolds this part of the panel. */
   activeDestinationId?: string;
@@ -26,11 +27,11 @@ export function useExpanded({
   defaultExpanded,
   activeDestinationId,
 }: UseExpandedInput): ExpandedState {
-  const [preferred, setPreferred] = useState(() => readStored() ?? defaultExpanded);
+  const [preferred, setPreferred] = useState(readStored);
   const [dismissedActiveId, setDismissedActiveId] = useState<string>();
   const activeVisitExpands = activeDestinationId !== undefined
     && dismissedActiveId !== activeDestinationId;
-  const expanded = activeVisitExpands || preferred;
+  const expanded = activeVisitExpands || (preferred ?? defaultExpanded);
 
   const toggle = (): void => {
     const next = !expanded;

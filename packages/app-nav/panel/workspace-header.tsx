@@ -31,7 +31,7 @@ export function WorkspaceHeader({
     })),
   );
   const activeProfileDestination = destinations.find((destination) => destination.id === activeProfileDestinationId);
-  const title = pageTitle || activeProfileDestination?.label || profile.label;
+  const title = pageTitle || (activeProfileDestination?.label ?? profile.label);
   // A shown panel has its own toggle on a wide screen. CSS decides, because the server does not know the width.
   const narrowOnly = visible && "md:hidden";
 
