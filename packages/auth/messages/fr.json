@@ -61,6 +61,7 @@
     "linkOtherBrowser": "Ouvrez le lien dans le navigateur où vous l'avez demandé, ou demandez-en un nouveau.",
     "codeInvalid": "Ce code est erroné ou a expiré. Vérifiez-le ou envoyez un nouveau code.",
     "methodNotOffered": "Ce moyen de connexion n'est pas disponible ici.",
+    "botCheckFailed": "Nous n'avons pas pu vérifier que vous êtes une personne. Réessayez. En cas de nouvel échec, désactivez les bloqueurs de publicité pour cette page.",
     "signInCancelled": "La connexion a été annulée.",
     "sessionMissing": "Votre session a pris fin. Reconnectez-vous.",
     "passwordLinkRetired": "Nous n'utilisons plus de mots de passe, ce lien ne fait donc rien. Connectez-vous autrement.",

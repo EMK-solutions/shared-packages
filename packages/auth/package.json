@@ -1,6 +1,6 @@
 {
   "name": "@emk/auth",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "Shared sign-in: forms and texts, sign-in actions, Supabase client factories, return-address checks, email links and cookie options. Knows no Next.js and no router.",
@@ -42,7 +42,9 @@
     "./ui/sign-in-options": "./ui/sign-in-options.tsx",
     "./ui/signed-in-panel": "./ui/signed-in-panel.tsx",
     "./ui/testing/render-auth": "./ui/testing/render-auth.tsx",
+    "./ui/turnstile": "./ui/turnstile.ts",
     "./ui/use-auth-submit": "./ui/use-auth-submit.ts",
+    "./ui/use-bot-check": "./ui/use-bot-check.ts",
     "./ui/use-email-code": "./ui/use-email-code.ts",
     "./ui/use-sign-in-attempt": "./ui/use-sign-in-attempt.ts",
     "./package.json": "./package.json"
@@ -172,9 +174,17 @@
         "types": "./dist/ui/signed-in-panel.d.ts",
         "default": "./dist/ui/signed-in-panel.js"
       },
+      "./ui/turnstile": {
+        "types": "./dist/ui/turnstile.d.ts",
+        "default": "./dist/ui/turnstile.js"
+      },
       "./ui/use-auth-submit": {
         "types": "./dist/ui/use-auth-submit.d.ts",
         "default": "./dist/ui/use-auth-submit.js"
+      },
+      "./ui/use-bot-check": {
+        "types": "./dist/ui/use-bot-check.d.ts",
+        "default": "./dist/ui/use-bot-check.js"
       },
       "./ui/use-email-code": {
         "types": "./dist/ui/use-email-code.d.ts",

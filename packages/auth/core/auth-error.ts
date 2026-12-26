@@ -7,6 +7,8 @@ export const AUTH_ERROR_KEYS = [
   "codeInvalid",
   /** A way to log in that this site does not offer. Only an action gives it, never Supabase. */
   "methodNotOffered",
+  /** The bot check gave no token, or Supabase refused the token. */
+  "botCheckFailed",
   "signInCancelled",
   "sessionMissing",
   /** A password link from an older email. Nobody uses passwords any more. */
@@ -32,6 +34,7 @@ const KEY_BY_CODE = new Map<string, AuthErrorKey>([
   ["flow_state_not_found", "linkExpired"],
   ["pkce_code_verifier_not_found", "linkOtherBrowser"],
   ["bad_code_verifier", "linkOtherBrowser"],
+  ["captcha_failed", "botCheckFailed"],
   ["access_denied", "signInCancelled"],
   ["session_not_found", "sessionMissing"],
   ["session_expired", "sessionMissing"],

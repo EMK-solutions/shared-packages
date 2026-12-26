@@ -142,6 +142,17 @@ describe("createAuthActions", () => {
     expect(call).toHaveBeenCalledExactlyOnceWith({ email: ACCOUNT.email, options: { shouldCreateUser: true } });
   });
 
+  it("passes the token of the bot check on, and names a refused one", async () => {
+    const { actions, call } = siteWith({}, "signInWithOtp");
+    await actions.sendEmailCode({ email: ACCOUNT.email, captchaToken: "token-1" });
+    expect(call).toHaveBeenCalledExactlyOnceWith({
+      email: ACCOUNT.email,
+      options: { shouldCreateUser: false, captchaToken: "token-1" },
+    });
+    call.mockResolvedValue({ data: {}, error: { name: "AuthApiError", status: 400, code: "captcha_failed" } });
+    await expect(actions.sendEmailCode({ email: ACCOUNT.email })).resolves.toEqual({ ok: false, error: "botCheckFailed" });
+  });
+
   it.each([
     { code: "over_email_send_rate_limit", status: 429, answer: { ok: false, error: "rateLimited" } },
     { code: "email_address_not_authorized", status: 400, answer: { ok: false, error: "unexpected" } },
