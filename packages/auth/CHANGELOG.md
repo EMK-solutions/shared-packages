@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+A bot check before a code goes out.
+
+- `botCheck` in `AuthSiteConfig` switches on Cloudflare Turnstile. Each code, also a new one, gets its own check. Most people see nothing of it. Without `botCheck` nothing changes
+- `sendEmailCode` takes `captchaToken`
+- New error key and text: `botCheckFailed`
+
 ## 0.2.0
 
 Sign-up by email code.

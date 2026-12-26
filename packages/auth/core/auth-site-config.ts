@@ -13,6 +13,12 @@ export interface AuthPaths {
   error: string;
 }
 
+/** Cloudflare Turnstile. The site key is public. The secret key belongs only in the settings of the Supabase project. */
+export interface BotCheckConfig {
+  provider: "turnstile";
+  siteKey: string;
+}
+
 export interface AuthSiteConfig {
   /** Origin of this site, without a trailing slash. */
   siteUrl: string;
@@ -33,6 +39,11 @@ export interface AuthSiteConfig {
    * the Supabase project, which also decides about Google and GitHub, so set both the same way.
    */
   signUpEnabled: boolean;
+  /**
+   * The check that a person asks for a code, before each code. Left out: no check. The real lock is "Enable Captcha
+   * protection" of the Supabase project. When only the project has it on, no code goes out.
+   */
+  botCheck?: BotCheckConfig;
   /** Where sign-in ends without a valid return address: a path or an absolute URL. */
   landingUrl: string;
   paths: AuthPaths;

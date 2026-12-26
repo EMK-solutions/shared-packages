@@ -61,6 +61,7 @@
     "linkOtherBrowser": "Open the link in the browser where you asked for it, or ask for a new one.",
     "codeInvalid": "This code is wrong or has expired. Check it, or send a new code.",
     "methodNotOffered": "This way to log in is not available here.",
+    "botCheckFailed": "We could not check that you are a person. Try again. If it fails again, turn off ad blockers for this page.",
     "signInCancelled": "The sign-in was cancelled.",
     "sessionMissing": "Your session has ended. Log in again.",
     "passwordLinkRetired": "We no longer use passwords, so this link does nothing. Log in another way.",

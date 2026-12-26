@@ -10,7 +10,7 @@ browser/    # Browser client factory, removal of the stored session
 server/     # Server client factory, the work of the callback page (callback-redirect.ts)
 actions/    # createAuthActions, createAccountActions (ways to log in of a signed-in person), signOut
 messages/   # en.json, fr.json, index.ts
-ui/         # The log-in card with the two steps of a code (email-code-request.tsx, email-code-entry.tsx, use-email-code.ts) and the email link panels, "use client". No password form: nobody has a password
+ui/         # The bot check (use-bot-check.ts, turnstile.ts). The log-in card with the two steps of a code (email-code-request.tsx, email-code-entry.tsx, use-email-code.ts) and the email link panels, "use client". No password form: nobody has a password
 styles.css  # The @source lines: where Tailwind finds the classes of the forms
 ```
 

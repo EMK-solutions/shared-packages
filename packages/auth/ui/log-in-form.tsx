@@ -7,6 +7,7 @@ import { AuthCard } from "./auth-card";
 import { EmailCodeEntry } from "./email-code-entry";
 import { EmailCodeRequest } from "./email-code-request";
 import { SignInOptions } from "./sign-in-options";
+import { useBotCheck } from "./use-bot-check";
 import { useEmailCode } from "./use-email-code";
 import { useSignInAttempt } from "./use-sign-in-attempt";
 import type { AuthActions } from "../actions/create-auth-actions";
@@ -30,7 +31,8 @@ export function LogInForm(props: LogInFormProps): React.JSX.Element {
   const { actions, config, next, onSignedIn, startWithEmail, codeSentTo } = props;
   const t = useTranslations("auth");
   const { pending, providerError, emailError, continueWith, submitEmail } = useSignInAttempt(actions, next);
-  const code = useEmailCode(actions, codeSentTo);
+  const { boxRef, check } = useBotCheck(config);
+  const code = useEmailCode(actions, codeSentTo, check);
   const [address, setAddress] = useState(codeSentTo ?? "");
   // An error of a code belongs to that code step. Another address or a new send starts without it.
   const [showsCodeError, setShowsCodeError] = useState(false);
@@ -103,6 +105,8 @@ export function LogInForm(props: LogInFormProps): React.JSX.Element {
             onRestart={restart}
           />
         )}
+        {/* Outside the two steps, because both send codes. */}
+        {config.botCheck ? <div ref={boxRef} className="empty:hidden" /> : null}
       </SignInOptions>
     </AuthCard>
   );

@@ -19,9 +19,10 @@ export interface AuthActions {
   /**
    * Sends a log-in code to the address. While sign-up is off, only when an account uses it: the answer is the same for
    * an unknown address, an unconfirmed one, and an address that got a code less than a minute ago. While sign-up is
-   * on, an unknown address gets a code too, and an account.
+   * on, an unknown address gets a code too, and an account. `captchaToken` comes from the bot check of the site and
+   * works once.
    */
-  sendEmailCode(input: { email: string }): Promise<AuthResult>;
+  sendEmailCode(input: { email: string; captchaToken?: string }): Promise<AuthResult>;
   /** Logs in with the code. A wrong, used or expired code, and an unknown address, give `codeInvalid`. */
   verifyEmailCode(input: { email: string; code: string }): Promise<AuthResult>;
   /** Uses the link up: a second call with the same token fails. */
@@ -65,7 +66,7 @@ export function createAuthActions(getClient: () => AuthClient, config: AuthSiteC
 
     exchangeCode: ({ code }) => toAuthResult(async () => getClient().auth.exchangeCodeForSession(code), noValue),
 
-    sendEmailCode: async ({ email }) => {
+    sendEmailCode: async ({ email, captchaToken }) => {
       if (!config.emailSignIn) {
         return METHOD_NOT_OFFERED;
       }
@@ -73,7 +74,7 @@ export function createAuthActions(getClient: () => AuthClient, config: AuthSiteC
         async () => {
           // Without a value, auth-js would create accounts.
           const signUpEnabled = config.signUpEnabled === true;
-          const options = { shouldCreateUser: signUpEnabled };
+          const options = { shouldCreateUser: signUpEnabled, ...(captchaToken === undefined ? {} : { captchaToken }) };
           return hidingTheAccount(await getClient().auth.signInWithOtp({ email, options }), signUpEnabled);
         },
         noValue,

@@ -124,7 +124,12 @@ In the browser, the page calls the action `exchangeCode` with the code from the 
 - **Decide about sign-up in both places.** `signUpEnabled` and "Allow new users to sign up" of the Supabase project say the same. To close sign-up, turn off both: when only the project refuses new accounts, the form says that it sent a code to everybody, but a known address that asks twice in a minute sees the email limit.
 - **Write two email templates for sign-up.** A new address gets the "Confirm signup" email, a known one the "Magic link or OTP" email. Both show the code, `{{ .Token }}`. Keep "Confirm email" of the project on: without it, an address counts as confirmed before anybody typed a code.
 - **Name the session cookie when sites share a host.** Cookies ignore the port, so two local apps can overwrite each other's session. Pass the same `cookieName` to `createAuthBrowserClient` and `createAuthServerClient`. A new name on a live site logs everybody out.
-- **Protect an open sign-up against bots.** Everybody can then make the project send emails. Set the limits of the Supabase project. A captcha is not built in yet.
+- **Protect an open sign-up against bots.** Everybody can then make the project send emails. Set the limits of the Supabase project, and use the bot check:
+  1. Create a Cloudflare Turnstile widget for the host of the site.
+  2. Set `botCheck: { provider: "turnstile", siteKey: "..." }` in `AuthSiteConfig`. The site key is public.
+  3. Release the app. Then turn on "Enable Captcha protection" of the Supabase project, with the secret key. In the other order, no code goes out until the app is released.
+
+  A site with a Content Security Policy allows `https://challenges.cloudflare.com` in `script-src` and `frame-src`. The check covers codes by email. Supabase asks for no token when a code is typed or when Google or GitHub starts.
 
 The forms say how long a code works: 10 minutes. Set "Email OTP Expiration" of the Supabase project to the same time.
 
