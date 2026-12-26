@@ -49,6 +49,17 @@ describe("runTurnstile", () => {
     expect(run.container.childElementCount).toBe(0);
   });
 
+  it.each([
+    { page: "", theme: "light" },
+    { page: "dark", theme: "dark" },
+  ])("looks $theme on a page with the class '$page'", async ({ page, theme }) => {
+    document.body.className = page;
+    const fake = fakeTurnstile((options) => setTimeout(() => options.callback("token-1")));
+    await runTurnstile(run);
+    document.body.className = "";
+    expect(fake.render.mock.calls[0]?.[1]).toMatchObject({ theme });
+  });
+
   it.each(["error-callback", "timeout-callback", "unsupported-callback"] as const)("gives null on %s", async (name) => {
     fakeTurnstile((options) => setTimeout(() => options[name]()));
     await expect(runTurnstile(run)).resolves.toBeNull();

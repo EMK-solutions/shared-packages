@@ -106,7 +106,7 @@ export function LogInForm(props: LogInFormProps): React.JSX.Element {
           />
         )}
         {/* Outside the two steps, because both send codes. */}
-        {config.botCheck ? <div ref={boxRef} className="empty:hidden" /> : null}
+        {config.botCheck ? <div ref={boxRef} className="mt-4 empty:hidden" /> : null}
       </SignInOptions>
     </AuthCard>
   );

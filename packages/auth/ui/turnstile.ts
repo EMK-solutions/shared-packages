@@ -10,6 +10,7 @@ interface TurnstileOptions {
   language: string;
   appearance: "interaction-only";
   size: "flexible";
+  theme: "light" | "dark";
   retry: "never";
   callback: (token: string) => void;
   "error-callback": () => boolean;
@@ -92,6 +93,8 @@ export async function runTurnstile({ container, siteKey, language, signal }: Tur
         language,
         appearance: "interaction-only",
         size: "flexible",
+        // As in the theme of `@emk/ui-kit`. By default, Turnstile follows the device, also on a page that is always light.
+        theme: container.closest(".dark") ? "dark" : "light",
         retry: "never",
         callback: resolve,
         "error-callback": () => {
