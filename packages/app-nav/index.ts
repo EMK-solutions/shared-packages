@@ -3,7 +3,7 @@
 export { AppShell, type AppShellProps } from "./panel/app-shell";
 export { NavItem } from "./panel/nav-item";
 export { NavSection } from "./panel/nav-section";
-export { PageHeaderActions } from "./panel/page-header-slot";
+export { PageHeaderActions, PageHeaderTitle } from "./panel/page-header-slot";
 export { ProfileSelector } from "./panel/profile-selector";
 export { readSidebarPreferences } from "./panel/sidebar-cookies";
 export { useAppPanelItemSelect } from "./panel/use-app-panel-item-select";
