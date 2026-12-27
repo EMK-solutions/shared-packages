@@ -14,7 +14,7 @@ The left navigation panel of an app and the frame around its pages. It works wit
 ```bash
 pnpm add \
   https://github.com/EMK-solutions/shared-packages/releases/download/ui-kit-v0.1.1/emk-ui-kit-0.1.1.tgz \
-  https://github.com/EMK-solutions/shared-packages/releases/download/app-nav-v0.1.1/emk-app-nav-0.1.1.tgz \
+  https://github.com/EMK-solutions/shared-packages/releases/download/app-nav-v0.1.2/emk-app-nav-0.1.2.tgz \
   react react-dom lucide-react
 ```
 
@@ -37,7 +37,7 @@ The panel needs no styles for elements. The page is the app's own: with dark mod
 
 | Import | Holds |
 |---|---|
-| `@emk/app-nav` | `AppShell`, `PageHeaderActions`, `useAppPanelItemSelect`, `readSidebarPreferences`, `DEFAULT_SIDEBAR_PREFERENCES` and the types. Also `NavSection`, `NavItem` and `ProfileSelector` |
+| `@emk/app-nav` | `AppShell`, `PageHeaderActions`, `PageHeaderTitle`, `useAppPanelItemSelect`, `readSidebarPreferences`, `DEFAULT_SIDEBAR_PREFERENCES` and the types. Also `NavSection`, `NavItem` and `ProfileSelector` |
 | `@emk/app-nav/panel/*` | The parts of the panel, for example `resolveProfileId` in `panel/app-panel-matching` for an app with several profiles |
 | `@emk/app-nav/ui/sidebar` | The controls that the panel is built from |
 | `@emk/app-nav/styles.css` | Tells Tailwind where the classes of the panel are |
@@ -274,9 +274,10 @@ A disabled destination and a row of a child list show no content. With both `chi
 
 ## What a page looks like
 
-- The frame renders `<main>` and an `<h1>` with `pageTitle` or the label of the active destination, so a page renders neither.
+- The frame renders `<main>` and an `<h1>` with `pageTitle` or the label of the active destination, so a page renders neither. The one exception is a page with `PageHeaderTitle`.
+- `PageHeaderTitle` puts the page's own title into the header in place of that `<h1>`, for example a path with links. The page brings its own `<h1>` in it. It wins over `pageTitle`, and the default title returns when it goes away.
 - The frame is as high as the window, and the page scrolls inside it. That area is a flex column, so an element that can be taller than the window needs `shrink-0`.
-- `PageHeaderActions` puts its content into the header. It appears after hydration, so it is not in the first HTML.
+- `PageHeaderActions` puts its content into the header. It and `PageHeaderTitle` appear after hydration, so they are not in the first HTML.
 - On a narrow screen, the sheet closes on a destination and when `activePath` changes. This does not change the stored layout.
 
 ## Licence

@@ -3,7 +3,7 @@
 import { findActiveDestinationId } from "./app-panel-matching";
 import { Separator } from "@emk/ui-kit/ui/separator";
 import { cn } from "@emk/ui-kit/lib/utils";
-import { PageHeaderSlotTarget } from "./page-header-slot";
+import { PageHeaderSlotTarget, PageHeaderTitleTarget } from "./page-header-slot";
 import { SidebarToggle } from "./sidebar-toggle";
 import { PANEL_OPENER } from "./use-panel-focus";
 import { useSidebarStyle } from "./use-sidebar-style";
@@ -42,8 +42,10 @@ export function WorkspaceHeader({
         <SidebarToggle key={String(visible)} buttonRef={headerToggleRef} menuButtonClassName="max-md:hidden" />
       </div>
       <Separator orientation="vertical" className={cn("h-4", narrowOnly)} />
-      <h1 className="truncate text-base font-semibold text-foreground">{title}</h1>
-      <PageHeaderSlotTarget className="ml-auto flex items-center gap-2" />
+      <PageHeaderTitleTarget>
+        <h1 className="truncate text-base font-semibold text-foreground">{title}</h1>
+      </PageHeaderTitleTarget>
+      <PageHeaderSlotTarget className="ml-auto flex shrink-0 items-center gap-2" />
     </header>
   );
 }

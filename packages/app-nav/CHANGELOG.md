@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2
+
+The addition is optional. Needs `@emk/ui-kit` 0.1.1 or a later 0.1 version, as before.
+
+- `PageHeaderTitle` puts the title of a page into the header in place of the default one, for example a path with links
+- The actions in the header keep their width, and a long title is cut off instead. `PageHeaderActions` outside of `AppShell` puts a gap between its items
+
 ## 0.1.1
 
 The additions are optional. An app that uses none of them keeps its behavior, its cookies and its look, apart from the fix below. Needs `@emk/ui-kit` 0.1.1 or a later 0.1 version, as before.
