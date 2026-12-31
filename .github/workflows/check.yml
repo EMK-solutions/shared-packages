@@ -54,6 +54,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: node scripts/release/check-released-sql.mjs
       - run: pnpm test:db
+      - run: pnpm test:stripe
 
   # A rule of the main branch names this job. Renaming it blocks every merge.
   check:

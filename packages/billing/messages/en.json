@@ -9,6 +9,6 @@
   "near": "Few credits are left this month.",
   "reachedStop": "The credits are used up. New ones come on {date}.",
   "reachedWarn": "The credits of this month are used up. Everything keeps working.",
-  "usedUpStop": "The credits are used up.",
+  "usedUpStop": "No credits are left.",
   "usedUpWarn": "The credits are used up. Everything keeps working."
 }

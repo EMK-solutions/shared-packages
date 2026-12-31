@@ -34,7 +34,7 @@ const noPackage = {
 };
 const testTools = "vitest$|@testing-library/";
 
-const FOLDERS = ["core", "cli", "messages", "server", "ui", "__tests__"];
+const FOLDERS = ["core", "cli", "messages", "server", "stripe", "ui", "__tests__"];
 const everywhere = [hostFrameworks, anyWorkspacePackage, anySupabase];
 
 /** A later block replaces the rule of an earlier one, so each block lists all its patterns. */
@@ -60,6 +60,8 @@ const eslintConfig = [
   ...restrictFolder("core", null, outsideFolder),
   ...restrictFolder("messages", null, outsideFolder),
   ...restrictFolder("server", null, outsidePackage(["core"])),
+  // The only folder with a payment service. An app without payments does not install `stripe`.
+  ...restrictFolder("stripe", "stripe$", outsidePackage(["core", "server"])),
   ...restrictFolder("cli", "node:|@emk/sql-tools/cli/", outsideFolder),
   restrictImports(["ui/**/*.{ts,tsx}"], [packagesExcept("(react|use-intl)(/|$)", "ui/ imports only react and use-intl."), outsidePackage(["core", "ui"])]),
   // The tests show the real texts.
@@ -79,7 +81,7 @@ const eslintConfig = [
   ),
   {
     // The rules above read only static imports.
-    files: ["{core,cli,messages,server,ui}/**/*.{ts,tsx}"],
+    files: ["{core,cli,messages,server,stripe,ui}/**/*.{ts,tsx}"],
     ignores: ["**/*.test.{ts,tsx}"],
     rules: {
       "no-restricted-syntax": [

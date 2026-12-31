@@ -3,6 +3,7 @@ import { render, type RenderResult } from "@testing-library/react";
 import { IntlProvider } from "use-intl";
 import type { UsageSummary } from "../../core/usage-summary";
 import { usageMessages } from "../../messages";
+import { paymentMessages } from "../../messages/payments";
 
 /** In the year of the reset of `summaryWith`. */
 export const NOW = new Date("2027-01-15T12:00:00Z");
@@ -28,7 +29,7 @@ export function renderUsage(ui: ReactElement, locale: "en" | "fr" = "en", timeZo
   return render(
     <IntlProvider
       locale={locale}
-      messages={{ usage: usageMessages[locale] }}
+      messages={{ usage: usageMessages[locale], payments: paymentMessages[locale] }}
       timeZone={timeZone}
       onError={(error) => {
         throw error;

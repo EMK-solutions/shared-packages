@@ -11,28 +11,37 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { createBillingDatabase, createOrganization, grant, installAccounts, installBilling, record, reserve } from "../testing/billing-database";
 
 const DUPLICATE_TABLE = "42P07";
-const [BILLING_SQL] = readReleasedSql("billing");
+const [BILLING_SQL, PAYMENTS_SQL] = readReleasedSql("billing");
 const OBJECTS = [
+  "apply_subscription(text,bigint,text,text,text,boolean,timestamp with time zone,timestamp with time zone)",
   "billing_accounts",
   "billing_balance(uuid)",
+  "billing_customers",
+  "billing_customers_after(text,integer)",
   "billing_defaults",
   "billing_month(timestamp with time zone)",
   "billing_schema_differences()",
   "book_usage(uuid,text,uuid,uuid,text,bigint,bigint,jsonb,timestamp with time zone)",
   "credit_grants",
+  "find_billing_customer(uuid)",
   "grant_credits(uuid,text,bigint,timestamp with time zone,text)",
   "lock_billing_account(uuid,uuid)",
   "record_usage(uuid,text,uuid,uuid,text,bigint,bigint,jsonb)",
   "release_usage(uuid,text)",
+  "replace_billing_customer(uuid,text,text)",
   "require_billing_amounts(bigint,bigint)",
   "require_tenant_workspace(uuid,uuid)",
   "reserve_usage(uuid,text,uuid,uuid,text,bigint,integer)",
+  "save_billing_customer(uuid,text)",
   "set_billing_account(uuid,bigint,text)",
   "set_billing_defaults(bigint,text)",
   "settle_usage(uuid,text,bigint,bigint,jsonb)",
+  "start_subscription_sync(text)",
+  "subscription_summary(uuid)",
   "usage_ledger",
   "usage_reservations",
   "usage_summary(uuid)",
+  "withdraw_credits(uuid,text)",
 ];
 
 interface SchemaDifference {
@@ -88,7 +97,7 @@ describe("the installation", () => {
   it("accepts Windows line ends", async () => {
     await installAccounts(migrator);
     const before = await readObjects(migrator);
-    await installSql(migrator, BILLING_SQL.replaceAll("\n", "\r\n"));
+    for (const sql of [BILLING_SQL, PAYMENTS_SQL]) await installSql(migrator, sql.replaceAll("\n", "\r\n"));
     await expectInstalled(before);
   });
 
@@ -114,6 +123,24 @@ describe("the installation", () => {
     await migrator.query(BILLING_SQL.slice(0, second));
     await expect(migrator.query(BILLING_SQL.slice(second))).rejects.toThrow("Run this file in one transaction");
     expect(await readObjects(migrator)).toEqual(before);
+  });
+
+  it("adds the payments to a database that is in use, and the data stays", async () => {
+    await installAccounts(migrator);
+    const before = await readObjects(migrator);
+    await installSql(migrator, BILLING_SQL);
+    await migrator.query("select public.set_billing_defaults(100, 'stop')");
+    const organization = await createOrganization(migrator);
+    await record(migrator, organization, { key: "done", credits: 5 });
+    await installSql(migrator, PAYMENTS_SQL);
+    await expectInstalled(before);
+    expect((await migrator.query("select credits from public.usage_ledger")).rows).toEqual([{ credits: "5" }]);
+    expect(await errorCode(installSql(migrator, PAYMENTS_SQL))).toBe(DUPLICATE_TABLE);
+  });
+
+  it("stops without the first file", async () => {
+    await installAccounts(migrator);
+    await expect(installSql(migrator, PAYMENTS_SQL)).rejects.toThrow("The billing tables are missing.");
   });
 
   it("stops at a second run, and the data stays", async () => {
@@ -217,6 +244,12 @@ describe("billing_schema_differences", () => {
       "alter table public.usage_ledger drop constraint usage_ledger_credits_check",
       "constraint usage_ledger_credits_check on usage_ledger",
     ],
+    [
+      "a payment function that a person may call",
+      "grant execute on function public.apply_subscription(text, bigint, text, text, text, boolean, timestamptz, timestamptz) to authenticated",
+      "execute of apply_subscription(text,bigint,text,text,text,boolean,timestamptz,timestamptz)",
+    ],
+    ["a right to read the customers", "grant select on public.billing_customers to authenticated", "grants of billing_customers to authenticated"],
     ["row security off", "alter table public.credit_grants disable row level security", "row security of credit_grants"],
     [
       "a trigger",
@@ -266,7 +299,7 @@ describe("billing_schema_differences", () => {
   it("finds foreign keys that are off in the table of the organizations", async () => {
     const items = (await differencesAfter("alter table public.tenants disable trigger all")).map(({ item }) => item);
     expect(items).toEqual(
-      ["billing_accounts", "credit_grants", "usage_ledger", "usage_reservations"].map(
+      ["billing_accounts", "billing_customers", "credit_grants", "usage_ledger", "usage_reservations"].map(
         (table) => `constraint ${table}_tenant_id_fkey on ${table}`,
       ),
     );
@@ -280,7 +313,7 @@ describe("billing_schema_differences", () => {
           where relnamespace = 'public'::regnamespace and relkind = 'r' and relname ~ '^(billing|usage|credit)_'
         union all
         select 'function ' || oid::regprocedure from pg_proc
-          where pronamespace = 'public'::regnamespace and proname ~ '(billing|usage|credits|require_tenant_workspace)'
+          where pronamespace = 'public'::regnamespace and proname ~ '(billing|usage|credits|subscription|require_tenant_workspace)'
       ) o
     `);
     expect(rows).toHaveLength(OBJECTS.length);

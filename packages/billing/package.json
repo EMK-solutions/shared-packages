@@ -1,9 +1,9 @@
 {
   "name": "@emk/billing",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Shared usage and limits: credits, a monthly allowance, prepaid credits and a ledger of paid operations for organizations, as SQL for Supabase, with server functions and a panel. Knows no price and no plan.",
+  "description": "Shared usage, limits and subscriptions: credits, a monthly allowance, prepaid credits, a ledger of paid operations and the plan of an organization, as SQL for Supabase, with server functions, Stripe and panels. Holds no price and no plan of an app.",
   "license": "MIT",
   "homepage": "https://github.com/EMK-solutions/shared-packages/tree/main/packages/billing#readme",
   "repository": {
@@ -24,7 +24,11 @@
     "./messages/*.test": null,
     "./server/*": "./server/*.ts",
     "./server/*.test": null,
+    "./stripe/*": "./stripe/*.ts",
+    "./stripe/*.test": null,
     "./styles.css": "./styles.css",
+    "./ui/plan-cards": "./ui/plan-cards.tsx",
+    "./ui/subscription-panel": "./ui/subscription-panel.tsx",
     "./ui/testing/render-usage": "./ui/testing/render-usage.tsx",
     "./ui/usage-date": "./ui/usage-date.ts",
     "./ui/usage-notice": "./ui/usage-notice.tsx",
@@ -43,14 +47,19 @@
     "typecheck": "tsc --project tsconfig.json --noEmit",
     "prepack": "tsdown",
     "test": "vitest run",
-    "test:db": "vitest run --config __tests__/testing/vitest.config.ts"
+    "test:db": "vitest run --config __tests__/testing/vitest.config.ts",
+    "test:stripe": "vitest run --config __tests__/testing/vitest.stripe.config.ts"
   },
   "peerDependencies": {
     "react": "^19.0.0",
+    "stripe": "^23.4.0",
     "use-intl": "^4.16.2"
   },
   "peerDependenciesMeta": {
     "react": {
+      "optional": true
+    },
+    "stripe": {
       "optional": true
     },
     "use-intl": {
@@ -69,6 +78,7 @@
     "pg": "^8.23.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "stripe": "^23.4.0",
     "tsdown": "^0.23.11",
     "typescript": "^5",
     "use-intl": "^4.16.2",
@@ -96,7 +106,19 @@
         "types": "./dist/server/*.d.ts",
         "default": "./dist/server/*.js"
       },
+      "./stripe/*": {
+        "types": "./dist/stripe/*.d.ts",
+        "default": "./dist/stripe/*.js"
+      },
       "./styles.css": "./dist/styles.css",
+      "./ui/plan-cards": {
+        "types": "./dist/ui/plan-cards.d.ts",
+        "default": "./dist/ui/plan-cards.js"
+      },
+      "./ui/subscription-panel": {
+        "types": "./dist/ui/subscription-panel.d.ts",
+        "default": "./dist/ui/subscription-panel.js"
+      },
       "./ui/usage-date": {
         "types": "./dist/ui/usage-date.d.ts",
         "default": "./dist/ui/usage-date.js"

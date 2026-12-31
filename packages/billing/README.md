@@ -2,14 +2,14 @@
 
 Usage and limits for apps with [Supabase](https://supabase.com/docs) and [`@emk/accounts`](../accounts/README.md). An organization has a monthly allowance of credits and can have prepaid credits. Every paid operation is one row in a ledger. An app can stop at the limit or only warn.
 
-The package knows no price, no plan and no payment.
+It can also sell monthly plans with Stripe: see [Subscriptions](#subscriptions). The app holds the plans and prices.
 
 ## Install
 
 ```bash
 pnpm add \
   https://github.com/EMK-solutions/shared-packages/releases/download/accounts-v0.1.0/emk-accounts-0.1.0.tgz \
-  https://github.com/EMK-solutions/shared-packages/releases/download/billing-v0.1.0/emk-billing-0.1.0.tgz
+  https://github.com/EMK-solutions/shared-packages/releases/download/billing-v0.2.0/emk-billing-0.2.0.tgz
 ```
 
 `@emk/accounts` brings the tables of the organizations, which the SQL needs. The code of the two packages does not depend on each other. An app that shows the panel also installs `react` 19 and `use-intl` 4. They are optional peers, so a server needs neither.
@@ -38,6 +38,7 @@ Then:
 | `@emk/billing/ui/usage-notice` | `UsageNotice`: one line when few credits or none are left |
 | `@emk/billing/messages` | `usageMessagesFor(locale)`, the texts of both in English and French |
 | `@emk/billing/styles.css` | Tells Tailwind where the classes of both are |
+| `@emk/billing/core/plans`, `/server/*`, `/stripe/*`, `/ui/plan-cards`, `/ui/subscription-panel` | [Subscriptions](#subscriptions) |
 
 `core/`, `server/` and `messages/` import no package. A `SupabaseClient` is a `BillingClient`, also with the generated types of a database. Only `ui/` needs `react` and `use-intl`, which the app installs.
 
@@ -71,11 +72,11 @@ select public.set_billing_defaults(1000, 'stop'); -- or 'warn'
 
 ## Who may do what
 
-| Role | The five tables | Functions |
+| Role | The tables | Functions |
 |---|---|---|
 | `anon` | nothing | none |
-| `authenticated` | nothing | `usage_summary`, with a row only for a member of the organization |
-| `service_role` | read | `set_billing_defaults`, `set_billing_account`, `grant_credits`, `reserve_usage`, `settle_usage`, `release_usage`, `record_usage`, `billing_schema_differences` |
+| `authenticated` | nothing | `usage_summary` and `subscription_summary`, with a row only for a member of the organization |
+| `service_role` | read | `set_billing_defaults`, `set_billing_account`, `grant_credits`, `reserve_usage`, `settle_usage`, `release_usage`, `record_usage`, `billing_schema_differences`, and for [subscriptions](#subscriptions) `find_billing_customer`, `save_billing_customer`, `replace_billing_customer`, `start_subscription_sync`, `apply_subscription`, `billing_customers_after`, `withdraw_credits` |
 
 The ledger also holds the real cost of an operation. It is internal, and `usage_summary` does not give it.
 
@@ -179,7 +180,7 @@ A call that fails changes nothing.
 | `23505` | `reserve_usage`: the key was used already |
 | `23514` | `reserve_usage` and `grant_credits`: the credits are 0 or less. `record_usage` and `settle_usage`: the cost is negative |
 | `25001` | The transaction has another isolation level than `read committed` |
-| `42501` | The client has the wrong role. `usage_summary` needs a signed-in person, all others `service_role` |
+| `42501` | The client has the wrong role. `usage_summary` and `subscription_summary` need a signed-in person, all others `service_role` |
 | `55000` | `set_billing_defaults` was never called |
 | `57014` | The call took longer than the database allows, for example because it waited for a lock. The same call can work later |
 | `P0002` | `settle_usage`: there is no reservation, for example because it was released |
@@ -209,6 +210,62 @@ A key works once in an organization. A repeated call returns false and changes n
 A member reads the usage with `readUsageSummary(supabase, organizationId)`, with the client of the signed-in person. `summary` is null for a person who is not a member, and before the defaults are set. Without a signed-in person, the answer is `failed` with the code `42501`.
 
 It calls `usage_summary`, which has one row: `on_limit`, `monthly_credits`, `used_credits`, `used_prepaid_credits`, `reserved_credits`, `prepaid_credits_left`, `credits_left`, `resets_at` and `prepaid_expires_at`, the next end of prepaid credits that are left. The guest of a workspace gets no row.
+
+## Subscriptions
+
+An organization can have one monthly plan. Stripe hosts the payment page and the page to change or cancel. Install `stripe` 23.4 or later beside this package.
+
+**Credits are paid in advance.** Each invoice gives the credits of its month once, as prepaid credits that end one day after the month. Only money counts: an invoice that is open, or that a customer balance or a credit note covered, gives none, and one that was paid in part gives that part. A late payment gives a whole month from its day. For an app that never pays for work before its customer did, set the defaults to `0` and `'stop'`, and call `reserveUsage` before each paid request.
+
+```ts
+import { checkPlans } from "@emk/billing/core/plans";
+
+export const PLANS = checkPlans([
+  { key: "small", productId: "app_small", lookupKey: "app_small_month", amount: 900, currency: "usd", credits: 40_000 },
+]);
+```
+
+A subscription finds its plan through `productId`, so a customer with an old price keeps the plan. `credits: 0` is a plan without credits.
+
+| Function | When |
+|---|---|
+| `setUpPlans` in `stripe/setup-plans` | Once for each mode, and after a change of a price. Makes the products and prices in Stripe |
+| `startCheckout` | A person chooses a plan. The app first checks that the person may pay for the organization |
+| `openPortal` | The person changes the plan or the card, or cancels |
+| `readStripeWebhook`, then `syncCustomer` | Stripe calls. Answer 500 after `failed`, so that Stripe calls again |
+| `syncCustomer` | The person comes back from the payment page |
+| `syncAll` | Once a day, for lost events. `strangers` pay without an organization: look at them |
+| `findCustomer` before and `endCustomer` after | The deletion of an organization |
+
+```ts
+import { syncCustomer } from "@emk/billing/server/sync-customer";
+import { readStripeWebhook } from "@emk/billing/stripe/read-webhook";
+import { isLiveKey } from "@emk/billing/stripe/stripe-client";
+import { createStripeProvider } from "@emk/billing/stripe/stripe-provider";
+
+const provider = createStripeProvider({ secretKey, managedPayments: true });
+
+export async function POST(request: Request): Promise<Response> {
+  // From the key: a test payment must never count as a real one.
+  const isLive = isLiveKey(secretKey) === true;
+  // The text as it came. A parsed and written body has another signature.
+  const call = { body: await request.text(), signature: request.headers.get("stripe-signature") };
+  const webhook = readStripeWebhook(call, { webhookSecret, isLive });
+  if (webhook.kind === "refused") return new Response(null, { status: 400 });
+  if (webhook.kind === "ignored") return new Response(null, { status: 200 });
+  const answer = await syncCustomer({ client: supabase, provider, plans: PLANS }, webhook.customerId, new Date());
+  // Somebody pays twice, or for an organization that is gone. Log the id, and look at it in Stripe.
+  if (answer.kind === "unknown_customer" || (answer.kind === "synced" && answer.hasDuplicates)) report(webhook.customerId);
+  return new Response(null, { status: answer.kind === "failed" ? 500 : 200 });
+}
+```
+
+- **In Stripe,** choose the events of `STRIPE_EVENTS` for the webhook, and limit customers to one subscription. In the portal, invoice a change to a higher plan at once, and let a change to a lower plan wait until the end of the period. Otherwise the customer gets a balance, which later covers invoices without new credits.
+- **A change of the plan** during a month gives the part of the new credits that its payment is of the full price.
+- **A payment that fails** keeps the plan while Stripe tries again (`past_due`), but gives no new credits.
+- **A full refund or a dispute** ends the credits of the invoice that are left. The webhook brings a refund, and the daily run a dispute. After a refund of a part, or a dispute that you won, change the credits by hand with `withdraw_credits` or `grant_credits`.
+- **Test and live** never share a database. A test payment would give real credits.
+- **One Stripe account for each app.** Otherwise `syncAll` reports the customers of the other app as strangers.
 
 ## Show the usage
 

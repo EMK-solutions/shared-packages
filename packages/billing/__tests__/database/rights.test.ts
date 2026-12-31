@@ -31,6 +31,7 @@ const TABLES = {
   credit_grants: "credits",
   usage_reservations: "credits",
   usage_ledger: "credits",
+  billing_customers: "status",
 };
 const STATEMENTS = Object.entries(TABLES).flatMap(([table, column]) => [
   { table, right: "select", sql: `select * from public.${table}` },
@@ -43,20 +44,27 @@ const STATEMENTS = Object.entries(TABLES).flatMap(([table, column]) => [
 /** All functions of the schema `public` that the role may execute, those of the account tables included. */
 const EXECUTABLE: Record<Role, string[]> = {
   anon: [],
-  authenticated: ["is_tenant_member", "is_workspace_member", "usage_summary"],
+  authenticated: ["is_tenant_member", "is_workspace_member", "subscription_summary", "usage_summary"],
   service_role: [
     "accounts_schema_differences",
+    "apply_subscription",
+    "billing_customers_after",
     "billing_schema_differences",
     "ensure_personal_workspace",
+    "find_billing_customer",
     "grant_credits",
     "is_tenant_member",
     "is_workspace_member",
     "record_usage",
     "release_usage",
+    "replace_billing_customer",
     "reserve_usage",
+    "save_billing_customer",
     "set_billing_account",
     "set_billing_defaults",
     "settle_usage",
+    "start_subscription_sync",
+    "withdraw_credits",
   ],
 };
 
@@ -81,6 +89,7 @@ describe.each([
     await grant(migrator, organization.organizationId, { key: "gift", credits: 5 });
     await record(migrator, organization, { key: "done", credits: 5 });
     await reserve(migrator, organization, { key: "open", credits: 5 });
+    await migrator.query("select public.save_billing_customer($1, 'cus_1')", [organization.organizationId]);
   });
   afterAll(() => database?.drop());
 

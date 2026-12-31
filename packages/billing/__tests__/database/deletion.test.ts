@@ -143,6 +143,9 @@ const CALLS_WITHOUT_PERSON: [string, (client: pg.Client) => Promise<unknown>, st
   ["settle_usage", (client) => settle(client, organization.organizationId, { key: "open", credits: 4 }), FOREIGN_KEY_VIOLATION],
   ["grant_credits", (client) => grant(client, organization.organizationId, { key: "new", credits: 5 }), FOREIGN_KEY_VIOLATION],
   ["release_usage", (client) => release(client, organization.organizationId, "open"), null],
+  ["save_billing_customer", (client) => client.query("select public.save_billing_customer($1, 'cus')", [organization.organizationId]), FOREIGN_KEY_VIOLATION],
+  ["replace_billing_customer", (client) => client.query("select public.replace_billing_customer($1, 'cus', 'new')", [organization.organizationId]), FOREIGN_KEY_VIOLATION],
+  ["withdraw_credits", (client) => client.query("select public.withdraw_credits($1, 'gift')", [organization.organizationId]), FOREIGN_KEY_VIOLATION],
 ];
 
 it.each(CALLS_WITHOUT_PERSON)("%s without a person waits for a deletion of the organization, without a deadlock", async (_name, call, code) => {

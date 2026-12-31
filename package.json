@@ -13,6 +13,7 @@
     "typecheck": "pnpm -r run typecheck",
     "test": "vitest run && pnpm -r run test",
     "test:db": "node scripts/database/run.mjs",
+    "test:stripe": "node scripts/stripe/run.mjs",
     "test:packages": "node scripts/packed-packages/run.mjs",
     "sync:exports": "node scripts/sync-exports.mjs"
   },

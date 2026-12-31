@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+Subscriptions with Stripe
+
+- `0002_payments.sql`: the customer of an organization and the state of its subscription, `subscription_summary` for its members, `replace_billing_customer`, and `withdraw_credits`. Copy it with `emk-billing copy`. It changes no table that exists
+- `core/plans`, `core/subscription-state`, `core/paid-credits`: the plans of the app, which status gives a plan, and the credits of a paid invoice
+- `server/`: `startCheckout`, `openPortal`, `syncCustomer`, `syncAll` and `endCustomer`. They work with any `PaymentProvider`
+- `stripe/`: the provider for Stripe, the check of a webhook, and `setUpPlans`. `stripe` 23.4 is an optional peer
+- `ui/`: `PlanCards` and `SubscriptionPanel`, with their texts in `messages/payments`
+- `UsagePanel` shows no bar for an organization with only prepaid credits
+
 ## 0.1.0
 
 First release

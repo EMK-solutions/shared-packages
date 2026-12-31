@@ -79,18 +79,22 @@ describe("UsagePanel", () => {
     expect(readBar()).toMatchObject({ value: 100, width: "100%", color: "bg-current text-destructive" });
   });
 
-  it("shows an allowance of 0", () => {
-    expect(show({ monthlyCredits: 0, creditsLeft: 0 })).toEqual(["Monthly credits used: 0 of 0", "Credits left | 0", "The credits are used up."]);
+  it("shows no bar without an allowance", () => {
+    expect(show({ monthlyCredits: 0, creditsLeft: 0 })).toEqual(["Credits left | 0", "No credits are left."]);
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("shows the bar when something counted against an allowance of 0", () => {
+    expect(show({ monthlyCredits: 0, usedCredits: 5, creditsLeft: 0 })[0]).toBe("Monthly credits used: 5 of 0");
     expect(readBar()).toMatchObject({ value: 100, color: "bg-current text-destructive" });
   });
 
   it("shows an allowance of 0 with prepaid credits as not used up", () => {
     expect(show({ monthlyCredits: 0, creditsLeft: 50, prepaidCreditsLeft: 50 })).toEqual([
-      "Monthly credits used: 0 of 0",
       "Credits left | 50",
       "Prepaid credits left | 50",
     ]);
-    expect(readBar()).toMatchObject({ value: 100, color: "bg-primary" });
+    expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
   });
 
