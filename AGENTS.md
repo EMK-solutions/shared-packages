@@ -12,7 +12,7 @@ A pnpm workspace with packages that several apps install from GitHub releases:
 | `packages/auth` (`@emk/auth`) | Sign-in with Supabase: the logic and the forms | `@emk/ui-kit`, only for the forms. An optional peer |
 | `packages/app-nav` (`@emk/app-nav`) | The left navigation panel and the frame around a page | `@emk/ui-kit`, a peer |
 | `packages/accounts` (`@emk/accounts`) | The roles of organizations and workspaces and their rules, the SQL of the account tables, and a command that copies it into an app. No React | nothing from here |
-| `packages/billing` (`@emk/billing`) | Usage and limits of an organization: credits, a monthly allowance, prepaid credits and a ledger, as SQL with a command that copies it into an app, the server functions, and a panel | nothing from here. Its SQL needs the tables of `accounts` |
+| `packages/billing` (`@emk/billing`) | Usage, limits and the plan of an organization: credits, a monthly allowance, prepaid credits, a ledger and subscriptions, as SQL with a command that copies it into an app, the server functions, the connection to Stripe, and panels | nothing from here. `stripe` only for `stripe/`, an optional peer. Its SQL needs the tables of `accounts` |
 | `packages/sql-tools` (`@emk/sql-tools`) | The command and the test helpers of the packages with SQL. Not released, copied into the packages that use it | nothing from here |
 
 `ui-kit` and `sql-tools` import no other package from here. `accounts` and `billing` import `sql-tools`, only in `cli/` and in tests. `auth` and `app-nav` do not import each other, and no package imports `accounts` or `billing`. Each package except `sql-tools` has its own version, changelog and release.
@@ -31,6 +31,7 @@ Node 24 and pnpm. The version of pnpm is in `package.json`.
 pnpm install
 pnpm check           # Lint, types and tests. Run it before every commit
 pnpm test:db         # Tests the SQL in a database. Needs Docker. See "Database tests"
+pnpm test:stripe     # Tests the calls of Stripe against a fake server. Needs Docker, no account
 pnpm test:packages   # Packs the packages and tries them in empty apps. See "Packed packages"
 pnpm sync:exports    # Writes the exports maps. Run it after you add, move or delete a file
 ```
@@ -41,7 +42,7 @@ For every pull request, GitHub runs three jobs at the same time:
 |---|---|
 | `code` | `pnpm check` |
 | `packages` | `pnpm test:packages` |
-| `database` | `node scripts/release/check-released-sql.mjs`, then `pnpm test:db` |
+| `database` | `node scripts/release/check-released-sql.mjs`, `pnpm test:db`, then `pnpm test:stripe` |
 
 A last job, `check`, passes only when all three did. `main` takes only pull requests that pass it, as squash merges. The rule of `main` names this job, so do not rename it.
 
@@ -58,6 +59,10 @@ A last job, `check`, passes only when all three did. `main` takes only pull requ
 `pnpm test:db` needs Docker. `scripts/database/run.mjs` starts a Postgres in a container of its own, on a free port that Docker chooses, and runs the script `test:db` of every package that has one. At the end it stops this container, also after a failure and after Ctrl+C. It never touches another container or database.
 
 `pnpm check` runs no database test and needs no Docker.
+
+### Tests against stripe-mock
+
+`pnpm test:stripe` starts [stripe-mock](https://github.com/stripe/stripe-mock) in a container of its own and runs the script `test:stripe` of every package that has one. stripe-mock refuses a request that does not fit the Stripe API. It keeps nothing, so a pass says that the requests are valid, not that a payment works. The image is pinned by its digest in `scripts/stripe/run.mjs`. Update it together with `stripe`.
 
 ### Released SQL
 

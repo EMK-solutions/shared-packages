@@ -2,7 +2,7 @@
 
 Usage and limits for apps with [Supabase](https://supabase.com/docs) and [`@emk/accounts`](../accounts/README.md). An organization has a monthly allowance of credits and can have prepaid credits. Every paid operation is one row in a ledger. An app can stop at the limit or only warn.
 
-The package knows no price, no plan and no payment.
+It can also sell monthly plans with Stripe: see [Subscriptions](#subscriptions). The app holds the plans and prices.
 
 ## Install
 
@@ -38,6 +38,8 @@ Then:
 | `@emk/billing/ui/usage-notice` | `UsageNotice`: one line when few credits or none are left |
 | `@emk/billing/messages` | `usageMessagesFor(locale)`, the texts of both in English and French |
 | `@emk/billing/styles.css` | Tells Tailwind where the classes of both are |
+
+| `@emk/billing/core/plans`, `/server/*`, `/stripe/*`, `/ui/plan-cards`, `/ui/subscription-panel` | [Subscriptions](#subscriptions) |
 
 `core/`, `server/` and `messages/` import no package. A `SupabaseClient` is a `BillingClient`, also with the generated types of a database. Only `ui/` needs `react` and `use-intl`, which the app installs.
 
@@ -209,6 +211,57 @@ A key works once in an organization. A repeated call returns false and changes n
 A member reads the usage with `readUsageSummary(supabase, organizationId)`, with the client of the signed-in person. `summary` is null for a person who is not a member, and before the defaults are set. Without a signed-in person, the answer is `failed` with the code `42501`.
 
 It calls `usage_summary`, which has one row: `on_limit`, `monthly_credits`, `used_credits`, `used_prepaid_credits`, `reserved_credits`, `prepaid_credits_left`, `credits_left`, `resets_at` and `prepaid_expires_at`, the next end of prepaid credits that are left. The guest of a workspace gets no row.
+
+## Subscriptions
+
+An organization can have one monthly plan. Stripe hosts the payment page and the page to change or cancel. Install `stripe` 23.4 or later beside this package.
+
+**Credits are paid in advance.** Each paid invoice gives the credits of its month once, as prepaid credits that end one day after the month. An invoice that is not paid gives none. For an app that never pays for work before its customer did, set the defaults to `0` and `'stop'`, and call `reserveUsage` before each paid request.
+
+```ts
+import { checkPlans } from "@emk/billing/core/plans";
+
+export const PLANS = checkPlans([
+  { key: "small", productId: "app_small", lookupKey: "app_small_month", amount: 900, currency: "usd", credits: 40_000 },
+]);
+```
+
+A subscription finds its plan through `productId`, so a customer with an old price keeps the plan. `credits: 0` is a plan without credits.
+
+| Function | When |
+|---|---|
+| `setUpPlans` in `stripe/setup-plans` | Once for each mode, and after a change of a price. Makes the products and prices in Stripe |
+| `startCheckout` | A person chooses a plan. The app first checks that the person may pay for the organization |
+| `openPortal` | The person changes the plan or the card, or cancels |
+| `readStripeWebhook`, then `syncCustomer` | Stripe calls. Answer 500 after `failed`, so that Stripe calls again |
+| `syncCustomer` | The person comes back from the payment page |
+| `syncAll` | Once a day, for lost events. `strangers` pay without an organization: look at them |
+| `findCustomer` before and `endCustomer` after | The deletion of an organization |
+
+```ts
+import { syncCustomer } from "@emk/billing/server/sync-customer";
+import { readStripeWebhook } from "@emk/billing/stripe/read-webhook";
+import { createStripeProvider } from "@emk/billing/stripe/stripe-provider";
+
+const provider = createStripeProvider({ secretKey, managedPayments: true });
+
+export async function POST(request: Request): Promise<Response> {
+  // The text as it came. A parsed and written body has another signature.
+  const call = { body: await request.text(), signature: request.headers.get("stripe-signature") };
+  const webhook = readStripeWebhook(call, { webhookSecret, isLive: true });
+  if (webhook.kind === "refused") return new Response(null, { status: 400 });
+  if (webhook.kind === "ignored") return new Response(null, { status: 200 });
+  const answer = await syncCustomer({ client: supabase, provider, plans: PLANS }, webhook.customerId, new Date());
+  return new Response(null, { status: answer.kind === "failed" ? 500 : 200 });
+}
+```
+
+- **In Stripe,** choose the events of `STRIPE_EVENTS` for the webhook. In the portal, a change to a higher plan invoices at once: until that invoice is paid, the higher plan gives no more credits.
+- **A change of the plan** during a month gives the part of the new credits that its payment is of the full price.
+- **A payment that fails** keeps the plan while Stripe tries again (`past_due`), but gives no new credits.
+- **After a refund,** call `select public.withdraw_credits('<organization>', 'invoice:<id of the invoice>');`. A refund alone changes nothing here.
+- **Test and live** never share a database. A test payment would give real credits.
+- **One Stripe account for each app.** Otherwise `syncAll` reports the customers of the other app as strangers.
 
 ## Show the usage
 

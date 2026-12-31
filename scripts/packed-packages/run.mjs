@@ -16,7 +16,7 @@ import { packageErrors } from "./package-errors.mjs";
 
 const PACKAGES = ["ui-kit", "auth", "app-nav", "accounts", "billing"];
 const APPS = ["logic", "vite", "next"];
-const TEXTS = ["Google", "GitHub", "Send code", "Start page", "Website", "Browse all", "Shelf list", "Main product", "Account", "Credits left"];
+const TEXTS = ["Google", "GitHub", "Send code", "Start page", "Website", "Browse all", "Shelf list", "Main product", "Account", "Credits left", "Choose Small", "Renews on February 10."];
 /** Stored by an earlier visit. Both apps read it before the first render. */
 const PANEL_COOKIE = "packed_sidebar_layout=icon";
 const PANEL_WITH_STORED_LAYOUT = 'data-layout="icon"';
@@ -24,7 +24,11 @@ const PANEL_WITH_STORED_LAYOUT = 'data-layout="icon"';
 const CLOSED_PARTS = '<i class="data-[state=open]:animate-in data-[state=open]:slide-in-from-left fade-in-0 bg-popover bg-black/80">';
 /** The app `logic` has a migration of 2099-12-31 23:59:59, so each copy gets the next second. */
 const EXISTING_MIGRATION = "20991231235959_first.sql";
-const COPIED_MIGRATIONS = ["21000101000000_emk_accounts_0001_accounts.sql", "21000101000001_emk_billing_0001_billing.sql"];
+const COPIED_MIGRATIONS = [
+  "21000101000000_emk_accounts_0001_accounts.sql",
+  "21000101000001_emk_billing_0001_billing.sql",
+  "21000101000002_emk_billing_0002_payments.sql",
+];
 const FOLDER_PREFIX = "emk-packed-packages-";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));

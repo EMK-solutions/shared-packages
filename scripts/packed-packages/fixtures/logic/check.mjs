@@ -11,6 +11,7 @@ import { creditsForCost, microsFromUsd } from "@emk/billing/core/credits";
 import { usageMessagesFor } from "@emk/billing/messages";
 import { reserveUsage } from "@emk/billing/server/operations";
 import { readUsageSummary } from "@emk/billing/server/read-summary";
+import { syncCustomer } from "@emk/billing/server/sync-customer";
 
 for (const loaded of [createAuthActions, createAuthBrowserClient, createAuthServerClient]) {
   assert.equal(typeof loaded, "function");
@@ -29,6 +30,15 @@ const refusing = { rpc: async () => ({ data: [{ is_reserved: false, credits_left
 const request = { organizationId: "a", operationKey: "b", workspaceId: null, userId: null, feature: "text", credits: 5, validSeconds: 60 };
 assert.deepEqual(await reserveUsage(refusing, request), { kind: "refused", creditsLeft: 4 });
 assert.deepEqual(await readUsageSummary({ rpc: async () => ({ data: [], error: null }) }, "a"), { kind: "ready", summary: null });
+
+// The use cases of the payments load without `stripe`. Only the folder of Stripe needs it.
+const nobody = { client: { rpc: async () => ({ data: [], error: null }) }, provider: {}, plans: [] };
+assert.deepEqual(await syncCustomer(nobody, "a", new Date()), { kind: "unknown_customer" });
+await assert.rejects(import("@emk/billing/stripe/stripe-provider"), (error) => {
+  assert.equal(error.code, "ERR_MODULE_NOT_FOUND");
+  assert.match(error.message, /'stripe'/);
+  return true;
+});
 
 await assert.rejects(import("@emk/auth/ui/log-in-form"), (error) => {
   assert.equal(error.code, "ERR_MODULE_NOT_FOUND");

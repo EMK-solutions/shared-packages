@@ -2,7 +2,7 @@ import { defineConfig } from "tsdown";
 
 /** Builds `dist/` for the package file. The packages of this repository use the source, apps the built files. */
 export default defineConfig({
-  entry: ["{cli,core,messages,server,ui}/*.{ts,tsx}", "!**/*.test.*"],
+  entry: ["{cli,core,messages,server,stripe,ui}/*.{ts,tsx}", "!**/*.test.*"],
   format: "esm",
   platform: "node",
   // Without it, the files for Node end in .mjs, and the exports map and `bin` name .js files.

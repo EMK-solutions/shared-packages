@@ -8,7 +8,7 @@ Packages that several apps share.
 | [`@emk/auth`](./packages/auth/README.md) | Sign-in with Supabase: Google, GitHub and a code by email. The logic and the forms |
 | [`@emk/app-nav`](./packages/app-nav/README.md) | The left navigation panel of an app and the frame around its pages |
 | [`@emk/accounts`](./packages/accounts/README.md) | Organizations and workspaces for Supabase: the roles with their rules, and the SQL of the tables. No React |
-| [`@emk/billing`](./packages/billing/README.md) | Usage and limits for the organizations of `@emk/accounts`: credits, a monthly allowance and a ledger, with server functions and a panel. No payments |
+| [`@emk/billing`](./packages/billing/README.md) | Usage, limits and subscriptions for the organizations of `@emk/accounts`: credits, a monthly allowance, a ledger, and plans paid with Stripe, with server functions and panels |
 
 They are not on npm. Each [release](https://github.com/EMK-solutions/shared-packages/releases) has the package file, and an app installs it by its address.
 

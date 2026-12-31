@@ -54,8 +54,13 @@ export function UsagePanel({ summary, now }: UsagePanelProps): React.JSX.Element
   const used = format.number(allowanceUsed(summary));
   return (
     <div className="flex flex-col gap-3 text-sm text-foreground">
-      <p>{t("used", { used, total: format.number(monthlyCredits) })}</p>
-      <UsageBar summary={summary} label={t("bar")} />
+      {/* With only prepaid credits, "0 of 0" would say nothing. */}
+      {(monthlyCredits > 0 || allowanceUsed(summary) > 0) && (
+        <>
+          <p>{t("used", { used, total: format.number(monthlyCredits) })}</p>
+          <UsageBar summary={summary} label={t("bar")} />
+        </>
+      )}
       <dl className="flex flex-col gap-1">
         <Amount label={t("left")} credits={format.number(creditsLeft)} />
         {reservedCredits > 0 && <Amount label={t("reserved")} credits={format.number(reservedCredits)} />}
