@@ -80,7 +80,7 @@ describe("UsagePanel", () => {
   });
 
   it("shows no bar without an allowance", () => {
-    expect(show({ monthlyCredits: 0, creditsLeft: 0 })).toEqual(["Credits left | 0", "The credits are used up."]);
+    expect(show({ monthlyCredits: 0, creditsLeft: 0 })).toEqual(["Credits left | 0", "No credits are left."]);
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 

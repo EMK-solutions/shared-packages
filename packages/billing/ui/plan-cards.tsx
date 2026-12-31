@@ -33,27 +33,30 @@ export function PlanCards({ plans, onChoose, isBusy = false }: PlanCardsProps): 
   const format = useFormatter();
   const price = usePrice();
   return (
-    <ul className="grid gap-3 text-sm text-foreground sm:grid-cols-3">
-      {plans.map((plan) => (
-        <li key={plan.key} className="flex min-w-0 flex-col gap-2 rounded-md border border-border p-4">
-          <p className="font-medium wrap-break-word">{plan.name}</p>
-          <p className="text-base font-medium tabular-nums">{t("perMonth", { price: price(plan) })}</p>
-          <p className="text-muted-foreground">
-            {plan.credits > 0 ? t("credits", { credits: format.number(plan.credits) }) : t("noCredits")}
-          </p>
-          {plan.description && <p className="text-muted-foreground">{plan.description}</p>}
-          {onChoose && (
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => onChoose(plan.key)}
-              className="mt-auto min-h-9 cursor-pointer rounded-md bg-primary px-3 py-2 font-medium text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default disabled:opacity-50"
-            >
-              {t("choose", { plan: plan.name })}
-            </button>
-          )}
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col gap-3 text-sm text-foreground">
+      <ul className="grid gap-3 sm:grid-cols-3">
+        {plans.map((plan) => (
+          <li key={plan.key} className="flex min-w-0 flex-col gap-2 rounded-md border border-border p-4">
+            <p className="font-medium wrap-break-word">{plan.name}</p>
+            <p className="text-base font-medium tabular-nums">{t("perMonth", { price: price(plan) })}</p>
+            <p className="text-muted-foreground">
+              {plan.credits > 0 ? t("credits", { credits: format.number(plan.credits) }) : t("noCredits")}
+            </p>
+            {plan.description && <p className="text-muted-foreground">{plan.description}</p>}
+            {onChoose && (
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => onChoose(plan.key)}
+                className="mt-auto min-h-9 cursor-pointer rounded-md bg-primary px-3 py-2 font-medium text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default disabled:opacity-50"
+              >
+                {t("choose", { plan: plan.name })}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {onChoose === null && <p className="text-muted-foreground">{t("onlyManagers")}</p>}
+    </div>
   );
 }

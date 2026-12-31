@@ -54,8 +54,8 @@ function rank({ status }: SubscriptionState): number {
 const endOf = ({ endsAt, periodEndsAt }: SubscriptionState): number => Date.parse(endsAt ?? periodEndsAt ?? "") || 0;
 
 /**
- * The subscription that counts: an active one before a running one before one that is over. Of two that run, the more expensive one, and of two that
- * are over, the later one.
+ * The subscription that counts: an active one before a running one before one that is over. Of two that run, the more
+ * expensive one, and of two that are over, the later one.
  */
 export function chooseSubscription(subscriptions: readonly SubscriptionState[], plans: readonly Plan[]): ChosenSubscription {
   const planOf = (subscription: SubscriptionState): Plan | undefined =>

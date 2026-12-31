@@ -22,9 +22,9 @@ describe("UsageNotice", () => {
     ["near, warn", "fr", { ...NEAR, onLimit: "warn" }, "Il reste peu de crédits ce mois-ci."],
     ["reached, stop", "fr", REACHED, "Les crédits sont épuisés. De nouveaux crédits arrivent le 1er février."],
     ["reached, warn", "fr", { ...REACHED, onLimit: "warn" }, "Les crédits de ce mois sont épuisés. Tout continue de fonctionner."],
-    ["no allowance, stop", "en", NO_ALLOWANCE, "The credits are used up."],
+    ["no allowance, stop", "en", NO_ALLOWANCE, "No credits are left."],
     ["no allowance, warn", "en", { ...NO_ALLOWANCE, onLimit: "warn" }, "The credits are used up. Everything keeps working."],
-    ["no allowance, stop", "fr", NO_ALLOWANCE, "Les crédits sont épuisés."],
+    ["no allowance, stop", "fr", NO_ALLOWANCE, "Il ne reste plus de crédits."],
     ["no allowance, warn", "fr", { ...NO_ALLOWANCE, onLimit: "warn" }, "Les crédits sont épuisés. Tout continue de fonctionner."],
   ])("%s in %s", (_name, locale, values, text) => {
     renderUsage(<UsageNotice summary={summaryWith(values)} now={NOW} />, locale);
