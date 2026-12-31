@@ -41,6 +41,11 @@ describe("chooseSubscription", () => {
     expect(chooseSubscription([subscription("a", "canceled")], PLANS)).toMatchObject({ kind: "chosen", subscription: { status: "canceled" } });
   });
 
+  it("shows the later of two that are over, not the more expensive one", () => {
+    const old = { ...subscription("old", "canceled", "p_large", 1900), periodEndsAt: "2026-05-01T00:00:00.000Z" };
+    expect(chooseSubscription([old, subscription("new", "canceled")], PLANS)).toMatchObject({ subscription: { id: "new" } });
+  });
+
   it("reports a running subscription for an unknown product, and leaves out one that is over", () => {
     expect(chooseSubscription([subscription("a", "active", "p_x")], PLANS)).toEqual({ kind: "unknown_product", productId: "p_x" });
     expect(chooseSubscription([subscription("a", "canceled", "p_x")], PLANS)).toEqual({ kind: "none" });

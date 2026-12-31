@@ -16,11 +16,13 @@ export interface CheckoutRequest {
  * it: the functions that call this interface turn it into a code.
  */
 export interface PaymentProvider {
-  /** Two calls at the same time for one organization give the same customer. */
+  /** A new one at each call. The database keeps the first of an organization. */
   createCustomer(input: { organizationId: string; email: string | null }): Promise<string>;
+  /** False when it was deleted there, for example because the person asked the payment service for it. */
+  hasCustomer(customerId: string): Promise<boolean>;
   /** All of the customer, also those that are over. */
   listSubscriptions(customerId: string): Promise<SubscriptionState[]>;
-  /** The paid ones of subscriptions, whose time is not over at `now`. */
+  /** Those of subscriptions for which money came in, of at least the last three months before `now`. */
   listPaidInvoices(customerId: string, now: Date): Promise<PaidInvoice[]>;
   /** So that a page that is still open in another tab cannot start a second subscription. */
   closeOpenCheckouts(customerId: string): Promise<void>;

@@ -35,6 +35,7 @@ describe.each([[false], [true]])("the Stripe provider, managed payments %s", (ma
   });
 
   it("reads and ends", async () => {
+    expect(typeof (await provider.hasCustomer("cus_1"))).toBe("boolean");
     expect(Array.isArray(await provider.listSubscriptions("cus_1"))).toBe(true);
     expect(Array.isArray(await provider.listPaidInvoices("cus_1", new Date()))).toBe(true);
     await provider.closeOpenCheckouts("cus_1");

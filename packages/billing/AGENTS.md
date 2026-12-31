@@ -34,7 +34,7 @@ The package ESLint config enforces rules 1 to 4.
 8. Only `settleUsage` repeats a call, once and only after `23503`. That is safe because `settle_usage` books a key once. Do not repeat `reserve_usage`: a known key is an error.
 9. `ui/` never shows what an operation cost. Only the plan cards show a price. A color never says something that no text says. Each day is written with `useUsageDate`, in UTC. The components never read the clock: the app passes `now`.
 10. Only `stripe/` imports `stripe`. The use cases in `server/` know `PaymentProvider`, so a test needs no account.
-11. **Credits exist only for a paid invoice.** The status of a subscription never gives credits. The key of a grant holds the id of the invoice.
+11. **Credits exist only for money that came in.** Neither the status of a subscription nor that of an invoice gives credits: Stripe also calls an invoice paid that a balance covered. The key of a grant holds the id of the invoice.
 12. **An event of the payment service is only a hint.** `syncCustomer` reads the state from the payment service. Never store what an event says.
 13. Never log an error of the payment service: it can hold an address. `providerErrorCode` gives a code.
 14. Imports inside the package are relative. Outside code imports `@emk/billing/<path>`. Run `pnpm sync:exports` after you add, move or delete a file.

@@ -16,7 +16,10 @@ export function subscriptionWith(values: Partial<SubscriptionState> = {}): Subsc
 }
 
 export function invoiceWith(values: Partial<PaidInvoice> = {}): PaidInvoice {
-  return { id: "in_1", kind: "period", productId: "app_small", amount: 900, periodEndsAt: PERIOD_END, ...values };
+  return {
+    id: "in_1", kind: "period", productId: "app_small", amount: 900, paid: values.amount ?? 900,
+    periodStartsAt: "2027-01-10T00:00:00.000Z", periodEndsAt: PERIOD_END, paidAt: "2027-01-10T00:00:00.000Z", isRefunded: false, ...values,
+  };
 }
 
 /** Fits `PaymentProvider`: a payment service in memory. `calls` holds the names of the calls. `failing` names the calls that throw. */
@@ -26,6 +29,9 @@ export class FakeProvider {
   subscriptions = new Map<string, SubscriptionState[]>();
   invoices = new Map<string, PaidInvoice[]>();
 
+  /** Deleted at the payment service. */
+  gone = new Set<string>();
+
   private called(name: string): void {
     this.calls.push(name);
     if (this.failing.has(name)) throw Object.assign(new Error("Not for a log: pat@example.com"), { code: "api_down" });
@@ -33,6 +39,10 @@ export class FakeProvider {
   async createCustomer({ organizationId }: { organizationId: string }): Promise<string> {
     this.called("createCustomer");
     return `cus_${organizationId}`;
+  }
+  async hasCustomer(customerId: string): Promise<boolean> {
+    this.called("hasCustomer");
+    return !this.gone.has(customerId);
   }
   async listSubscriptions(customerId: string): Promise<SubscriptionState[]> {
     this.called("listSubscriptions");

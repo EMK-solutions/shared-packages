@@ -13,7 +13,7 @@ function call(body: string, options: { sent?: string; secret?: string; timestamp
 }
 
 describe("readStripeWebhook", () => {
-  it.each(["invoice.paid", "customer.subscription.updated", "customer.subscription.deleted"])("names the customer of %s", (type) => {
+  it.each(["invoice.paid", "customer.subscription.updated", "customer.subscription.deleted", "charge.refunded"])("names the customer of %s", (type) => {
     expect(call(event({ type }))).toEqual({ kind: "changed", customerId: "cus_1" });
   });
 

@@ -28,6 +28,7 @@ const OBJECTS = [
   "lock_billing_account(uuid,uuid)",
   "record_usage(uuid,text,uuid,uuid,text,bigint,bigint,jsonb)",
   "release_usage(uuid,text)",
+  "replace_billing_customer(uuid,text,text)",
   "require_billing_amounts(bigint,bigint)",
   "require_tenant_workspace(uuid,uuid)",
   "reserve_usage(uuid,text,uuid,uuid,text,bigint,integer)",

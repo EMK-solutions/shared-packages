@@ -62,6 +62,30 @@ describe("syncCustomer", () => {
     expect(provider.calls).toEqual([]);
   });
 
+  it("stores an empty state for a customer that is gone at the payment service", async () => {
+    const { client, provider, deps } = setUp(RUN, { data: "applied" });
+    provider.subscriptions.set("cus", [subscriptionWith()]);
+    provider.gone.add("cus");
+    expect(await syncCustomer(deps, "cus", NOW)).toEqual({ kind: "synced", hasDuplicates: false });
+    expect(client.calls[1][1]).toMatchObject({ p_status: null, p_is_active: false });
+  });
+
+  it("ends the credits of a refund, and gives none for it", async () => {
+    const { client, provider, deps } = setUp(RUN, { data: "applied" }, { data: true });
+    provider.invoices.set("cus", [invoiceWith({ isRefunded: true })]);
+    expect(await syncCustomer(deps, "cus", NOW)).toMatchObject({ kind: "synced" });
+    expect(client.calls[2]).toEqual(["withdraw_credits", { p_tenant_id: "org", p_grant_key: "invoice:in_1" }]);
+    expect(client.calls).toHaveLength(3);
+  });
+
+  it("leaves out an old invoice whose credits would be over, also of a plan that is gone", async () => {
+    const { client, provider, deps } = setUp(RUN, { data: "applied" });
+    const old = { periodStartsAt: "2026-10-10T00:00:00Z", periodEndsAt: "2026-11-10T00:00:00Z", paidAt: "2026-10-10T00:00:00Z" };
+    provider.invoices.set("cus", [invoiceWith({ ...old, productId: "gone" })]);
+    expect(await syncCustomer(deps, "cus", NOW)).toMatchObject({ kind: "synced" });
+    expect(client.calls).toHaveLength(2);
+  });
+
   it.each([
     ["a subscription", (provider: FakeProvider) => provider.subscriptions.set("cus", [subscriptionWith({ productId: "x" })])],
     ["an invoice", (provider: FakeProvider) => provider.invoices.set("cus", [invoiceWith({ productId: "x" })])],
@@ -102,6 +126,13 @@ describe("startCheckout", () => {
     const { provider, deps } = setUp({ data: "cus" });
     provider.subscriptions.set("cus", [subscriptionWith({ status })]);
     expect(await startCheckout(deps, REQUEST)).toMatchObject({ kind: "ready" });
+  });
+
+  it("replaces a customer that is gone at the payment service", async () => {
+    const { client, provider, deps } = setUp({ data: "cus_gone" }, { data: "cus_org" });
+    provider.gone.add("cus_gone");
+    expect(await startCheckout(deps, REQUEST)).toMatchObject({ kind: "ready" });
+    expect(client.calls[1]).toEqual(["replace_billing_customer", { p_tenant_id: "org", p_gone_customer_id: "cus_gone", p_customer_id: "cus_org" }]);
   });
 
   it("knows only the plans of the app", async () => {

@@ -51,7 +51,12 @@ function rank({ status }: SubscriptionState): number {
   return isRunningStatus(status) ? 1 : 0;
 }
 
-/** The subscription that counts: an active one before a running one before one that is over, then the highest price. */
+const endOf = ({ endsAt, periodEndsAt }: SubscriptionState): number => Date.parse(endsAt ?? periodEndsAt ?? "") || 0;
+
+/**
+ * The subscription that counts: an active one before a running one before one that is over. Of two that run, the more expensive one, and of two that
+ * are over, the later one.
+ */
 export function chooseSubscription(subscriptions: readonly SubscriptionState[], plans: readonly Plan[]): ChosenSubscription {
   const planOf = (subscription: SubscriptionState): Plan | undefined =>
     plans.find((plan) => plan.productId === subscription.productId);
@@ -61,7 +66,7 @@ export function chooseSubscription(subscriptions: readonly SubscriptionState[], 
 
   const known = subscriptions.filter((subscription) => planOf(subscription) !== undefined);
   // Stable: with equal values, the first of the list stays first.
-  const [subscription] = [...known].sort((a, b) => rank(b) - rank(a) || b.amount - a.amount);
+  const [subscription] = [...known].sort((a, b) => rank(b) - rank(a) || (rank(a) > 0 ? b.amount - a.amount : endOf(b) - endOf(a)));
   const plan = subscription && planOf(subscription);
   if (!plan) return { kind: "none" };
   return { kind: "chosen", subscription, plan, hasDuplicates: running.length > 1 };

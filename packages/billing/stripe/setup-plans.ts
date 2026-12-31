@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { checkPlans, type Plan } from "../core/plans";
+import { idOf } from "./read-stripe-objects";
 import { createStripe, type StripeConnection } from "./stripe-client";
 
 export interface PlanToSell extends Plan {
@@ -26,10 +27,16 @@ async function setUpProduct(stripe: Stripe, { productId, name, taxCode }: PlanTo
   return "created";
 }
 
+function isPriceOf(price: Stripe.Price, plan: PlanToSell): boolean {
+  const { interval, interval_count: count } = price.recurring ?? {};
+  const isMonthly = interval === "month" && count === 1;
+  return isMonthly && idOf(price.product) === plan.productId && price.unit_amount === plan.amount && price.currency === plan.currency;
+}
+
 async function setUpPrice(stripe: Stripe, plan: PlanToSell): Promise<PlanSetup["price"]> {
   const { data } = await stripe.prices.list({ lookup_keys: [plan.lookupKey], active: true, limit: 1 });
   const price = data[0];
-  if (price && price.unit_amount === plan.amount && price.currency === plan.currency) return "exists";
+  if (price && isPriceOf(price, plan)) return "exists";
   await stripe.prices.create({
     product: plan.productId,
     unit_amount: plan.amount,

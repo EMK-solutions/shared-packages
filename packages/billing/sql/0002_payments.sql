@@ -77,6 +77,25 @@ begin
 end;
 $body$;
 
+-- For a customer that is gone at the payment service. The state goes with it. The credits stay: they are paid.
+create function public.replace_billing_customer(p_tenant_id uuid, p_gone_customer_id text, p_customer_id text) returns text
+language plpgsql
+security definer
+set search_path = ''
+as $body$
+begin
+  perform 1 from public.tenants t where t.id = p_tenant_id for key share;
+  if not found then
+    raise exception 'There is no organization with this id.' using errcode = 'foreign_key_violation';
+  end if;
+  update public.billing_customers c
+  set customer_id = p_customer_id, subscription_id = null, plan_key = null, status = null, is_active = false,
+    period_ends_at = null, ends_at = null, last_sync = 0, applied_sync = 0
+  where c.tenant_id = p_tenant_id and c.customer_id = p_gone_customer_id;
+  return (select c.customer_id from public.billing_customers c where c.tenant_id = p_tenant_id);
+end;
+$body$;
+
 create function public.start_subscription_sync(p_customer_id text) returns table (tenant_id uuid, sync bigint)
 language sql
 security definer
@@ -176,7 +195,8 @@ as $body$
       'grant_credits(uuid,text,bigint,timestamptz,text)', 'reserve_usage(uuid,text,uuid,uuid,text,bigint,integer)',
       'settle_usage(uuid,text,bigint,bigint,jsonb)', 'release_usage(uuid,text)',
       'record_usage(uuid,text,uuid,uuid,text,bigint,bigint,jsonb)', 'usage_summary(uuid)',
-      'find_billing_customer(uuid)', 'save_billing_customer(uuid,text)', 'start_subscription_sync(text)',
+      'find_billing_customer(uuid)', 'save_billing_customer(uuid,text)', 'replace_billing_customer(uuid,text,text)',
+      'start_subscription_sync(text)',
       'apply_subscription(text,bigint,text,text,text,boolean,timestamptz,timestamptz)',
       'billing_customers_after(text,integer)', 'subscription_summary(uuid)', 'withdraw_credits(uuid,text)'
     ]) name
@@ -239,6 +259,7 @@ as $body$
       ('grants of billing_customers to service_role', 'SELECT'),
       ('function find_billing_customer(uuid)', '(p_tenant_id uuid) text sql stable security definer search_path="": md5 9e815c91ce28fcd0b177789a431d0310'),
       ('function save_billing_customer(uuid,text)', '(p_tenant_id uuid, p_customer_id text) text plpgsql volatile security definer search_path="": md5 aaf6f662cc37e8d2e4bde5e1ff381890'),
+      ('function replace_billing_customer(uuid,text,text)', '(p_tenant_id uuid, p_gone_customer_id text, p_customer_id text) text plpgsql volatile security definer search_path="": md5 97a09e7c200ea180877f9370812e69a1'),
       ('function start_subscription_sync(text)', '(p_customer_id text) TABLE(tenant_id uuid, sync bigint) sql volatile security definer search_path="": md5 cf43444ff7b621bbdbcefb56a0511e07'),
       ('function apply_subscription(text,bigint,text,text,text,boolean,timestamptz,timestamptz)', '(p_customer_id text, p_sync bigint, p_subscription_id text, p_plan_key text, p_status text, p_is_active boolean, p_period_ends_at timestamp with time zone, p_ends_at timestamp with time zone) text plpgsql volatile security definer search_path="": md5 fe347f7f51bc02373a9e081eef37cf65'),
       ('function billing_customers_after(text,integer)', '(p_customer_id text, p_limit integer) SETOF text sql stable security definer search_path="": md5 905f667f171a4cc57977d1f55159f091'),
@@ -246,6 +267,7 @@ as $body$
       ('function withdraw_credits(uuid,text)', '(p_tenant_id uuid, p_grant_key text) boolean plpgsql volatile security definer search_path="": md5 296564fbec3d61f5a0c46aeefd963006'),
       ('execute of find_billing_customer(uuid)', 'service_role'),
       ('execute of save_billing_customer(uuid,text)', 'service_role'),
+      ('execute of replace_billing_customer(uuid,text,text)', 'service_role'),
       ('execute of start_subscription_sync(text)', 'service_role'),
       ('execute of apply_subscription(text,bigint,text,text,text,boolean,timestamptz,timestamptz)', 'service_role'),
       ('execute of billing_customers_after(text,integer)', 'service_role'),
@@ -461,12 +483,12 @@ as $body$
 $body$;
 
 revoke all on function public.find_billing_customer(uuid), public.save_billing_customer(uuid, text),
-  public.start_subscription_sync(text),
+  public.replace_billing_customer(uuid, text, text), public.start_subscription_sync(text),
   public.apply_subscription(text, bigint, text, text, text, boolean, timestamptz, timestamptz),
   public.billing_customers_after(text, integer), public.subscription_summary(uuid), public.withdraw_credits(uuid, text)
   from public, anon, authenticated, service_role;
 grant execute on function public.find_billing_customer(uuid), public.save_billing_customer(uuid, text),
-  public.start_subscription_sync(text),
+  public.replace_billing_customer(uuid, text, text), public.start_subscription_sync(text),
   public.apply_subscription(text, bigint, text, text, text, boolean, timestamptz, timestamptz),
   public.billing_customers_after(text, integer), public.withdraw_credits(uuid, text)
   to service_role;
@@ -476,6 +498,8 @@ comment on function public.find_billing_customer(uuid) is
   'The id of the organization at the payment service, or null.';
 comment on function public.save_billing_customer(uuid, text) is
   'Stores the id of the organization at the payment service, when it has none. Returns the stored id, which can be that of another call.';
+comment on function public.replace_billing_customer(uuid, text, text) is
+  'Stores a new id in place of one that is gone at the payment service, and forgets the state of the old one. Returns the stored id.';
 comment on function public.start_subscription_sync(text) is
   'Call it before each read of the payment service. Returns the organization and the number for apply_subscription. No row for an unknown customer.';
 comment on function public.apply_subscription(text, bigint, text, text, text, boolean, timestamptz, timestamptz) is

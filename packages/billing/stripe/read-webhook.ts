@@ -9,6 +9,7 @@ export const STRIPE_EVENTS = [
   "customer.subscription.paused",
   "customer.subscription.resumed",
   "invoice.paid",
+  "charge.refunded",
 ] as const;
 
 export type StripeWebhook =

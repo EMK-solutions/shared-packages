@@ -57,6 +57,7 @@ const EXECUTABLE: Record<Role, string[]> = {
     "is_workspace_member",
     "record_usage",
     "release_usage",
+    "replace_billing_customer",
     "reserve_usage",
     "save_billing_customer",
     "set_billing_account",

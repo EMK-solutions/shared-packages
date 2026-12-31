@@ -8,6 +8,7 @@
   "ends": "Ends on {date}. It does not renew.",
   "pastDue": "The last payment failed. Check your card. New credits come after the payment.",
   "stopped": "The plan is stopped, because a payment is missing.",
+  "waiting": "The first payment is not complete yet.",
   "over": "This plan has ended.",
   "manage": "Change plan, card or cancel",
   "onlyManagers": "Only an owner or an admin of the organization can change the plan."

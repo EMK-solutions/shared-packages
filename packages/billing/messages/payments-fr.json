@@ -8,6 +8,7 @@
   "ends": "Se termine le {date}. Sans renouvellement.",
   "pastDue": "Le dernier paiement a échoué. Vérifiez votre carte. Les nouveaux crédits arrivent après le paiement.",
   "stopped": "La formule est arrêtée, car un paiement manque.",
+  "waiting": "Le premier paiement n'est pas encore terminé.",
   "over": "Cette formule est terminée.",
   "manage": "Changer de formule ou de carte, ou résilier",
   "onlyManagers": "Seul un propriétaire ou un administrateur de l'organisation peut changer la formule."

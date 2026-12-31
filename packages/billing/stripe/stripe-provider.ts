@@ -2,7 +2,8 @@ import type Stripe from "stripe";
 import type { PaidInvoice } from "../core/paid-credits";
 import { isRunningStatus, type SubscriptionState } from "../core/subscription-state";
 import type { CheckoutRequest, PaymentProvider } from "../server/payment-provider";
-import { idOf, readPaidInvoice, readSubscription } from "./read-stripe-objects";
+import { stripeLocale } from "./stripe-locale";
+import { idOf, readPaidInvoice, readSubscription, refundedPayments } from "./read-stripe-objects";
 import { createStripe, type StripeConnection } from "./stripe-client";
 
 export interface StripeProviderOptions extends StripeConnection {
@@ -11,14 +12,23 @@ export interface StripeProviderOptions extends StripeConnection {
 }
 
 const PAGE = 100;
-/** Longer than a month, so an older invoice pays for nothing that still runs. */
-const INVOICE_DAYS = 40;
+/** Stripe tries to collect an invoice for up to two months, and a late payment then buys one more month. */
+const INVOICE_DAYS = 100;
+/** More than anybody has in that time. */
+const MAX_ITEMS = 1000;
 const SECONDS_OF_A_DAY = 86_400;
 
 const isPresent = <T>(value: T | null): value is T => value !== null;
 
 function isMissing(error: unknown): boolean {
   return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "resource_missing";
+}
+
+/** An invoice comes with its first lines only, and the line of the month can be a later one. */
+async function withAllLines(stripe: Stripe, invoice: Stripe.Invoice): Promise<Stripe.Invoice> {
+  if (!invoice.lines.has_more || !invoice.id) return invoice;
+  const data = await stripe.invoices.listLineItems(invoice.id, { limit: PAGE }).autoPagingToArray({ limit: MAX_ITEMS });
+  return { ...invoice, lines: { ...invoice.lines, data } };
 }
 
 async function currentPrice(stripe: Stripe, lookupKey: string): Promise<string> {
@@ -35,7 +45,7 @@ function checkoutPage(stripe: Stripe, managedPayments: boolean) {
       line_items: [{ price: await currentPrice(stripe, plan.lookupKey), quantity: 1 }],
       success_url: successUrl,
       cancel_url: cancelUrl,
-      locale,
+      locale: stripeLocale(locale),
       ...(managedPayments ? { managed_payments: { enabled: true } } : {}),
     });
     if (!session.url) throw Object.assign(new Error("Stripe gave no address."), { code: "no_checkout_url" });
@@ -48,11 +58,21 @@ export function createStripeProvider({ managedPayments, ...connection }: StripeP
   const stripe = createStripe(connection);
   return {
     async createCustomer({ organizationId, email }): Promise<string> {
-      const customer = await stripe.customers.create(
-        { ...(email === null ? {} : { email }), metadata: { organization_id: organizationId } },
-        { idempotencyKey: `customer:${organizationId}` },
-      );
+      // Without a fixed key against repetition: Stripe would then also repeat a failure for a day.
+      const customer = await stripe.customers.create({
+        ...(email === null ? {} : { email }),
+        metadata: { organization_id: organizationId },
+      });
       return customer.id;
+    },
+
+    async hasCustomer(customerId): Promise<boolean> {
+      try {
+        return (await stripe.customers.retrieve(customerId)).deleted !== true;
+      } catch (error) {
+        if (isMissing(error)) return false;
+        throw error;
+      }
     },
 
     async listSubscriptions(customerId): Promise<SubscriptionState[]> {
@@ -62,8 +82,16 @@ export function createStripeProvider({ managedPayments, ...connection }: StripeP
 
     async listPaidInvoices(customerId, now): Promise<PaidInvoice[]> {
       const since = Math.floor(now.getTime() / 1000) - INVOICE_DAYS * SECONDS_OF_A_DAY;
-      const { data } = await stripe.invoices.list({ customer: customerId, status: "paid", created: { gte: since }, limit: PAGE });
-      return data.map((invoice) => readPaidInvoice(invoice, now)).filter(isPresent);
+      const created = { gte: since };
+      const [invoices, charges] = await Promise.all([
+        stripe.invoices
+          .list({ customer: customerId, status: "paid", created, limit: PAGE, expand: ["data.payments"] })
+          .autoPagingToArray({ limit: MAX_ITEMS }),
+        stripe.charges.list({ customer: customerId, created, limit: PAGE }).autoPagingToArray({ limit: MAX_ITEMS }),
+      ]);
+      const refunded = refundedPayments(charges);
+      const complete = await Promise.all(invoices.map((invoice) => withAllLines(stripe, invoice)));
+      return complete.map((invoice) => readPaidInvoice(invoice, refunded)).filter(isPresent);
     },
 
     async closeOpenCheckouts(customerId): Promise<void> {
@@ -74,7 +102,7 @@ export function createStripeProvider({ managedPayments, ...connection }: StripeP
     createCheckout: checkoutPage(stripe, managedPayments),
 
     async createPortalSession({ customerId, returnUrl, locale }): Promise<string> {
-      return (await stripe.billingPortal.sessions.create({ customer: customerId, return_url: returnUrl, locale })).url;
+      return (await stripe.billingPortal.sessions.create({ customer: customerId, return_url: returnUrl, locale: stripeLocale(locale) })).url;
     },
 
     async deleteCustomer(customerId): Promise<void> {

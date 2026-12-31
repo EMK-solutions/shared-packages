@@ -23,6 +23,7 @@ export function SubscriptionPanel({ subscription, planName, now, onManage, isBus
   const { status, isActive, endsAt, periodEndsAt } = subscription;
 
   const state = (): string | null => {
+    if (status === "incomplete") return t("waiting");
     if (!isRunningStatus(status)) return t("over");
     if (!isActive) return t("stopped");
     if (status === "past_due") return t("pastDue");

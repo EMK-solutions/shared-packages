@@ -43,6 +43,14 @@ describe("syncAll", () => {
     expect(result).toEqual({ synced: 1, failed: ["cus_a"], duplicates: ["cus_b"], strangers: ["cus_gone"], isComplete: true });
   });
 
+  it("looks at those who pay first", async () => {
+    const provider = new FakeProvider();
+    provider.subscriptions.set("cus_0009", [subscriptionWith()]);
+    const client = databaseWith(names(12));
+    await syncAll({ client, provider, plans: PLANS }, { now: () => NOW, endsAt: LATER });
+    expect(client.asked).toEqual(["cus_0009", ...names(12).filter((name) => name !== "cus_0009")]);
+  });
+
   it("stops when the time is over", async () => {
     let calls = 0;
     const now = (): Date => (++calls > 4 ? LATER : NOW);
@@ -56,6 +64,7 @@ describe("syncAll", () => {
     provider.failing.add("runningCustomers");
     const options = { now: () => NOW, endsAt: LATER };
     expect(await syncAll({ client: databaseWith([]), provider, plans: PLANS }, options)).toMatchObject({ failed: ["api_down"], isComplete: false });
+    expect(await syncAll({ client: databaseWith(["cus_a"]), provider, plans: PLANS }, options)).toMatchObject({ synced: 1, isComplete: false });
     const client: BillingClient = { rpc: async () => ({ data: null, error: { code: "57014", message: "Timeout" } }) };
     expect(await syncAll({ client, provider: new FakeProvider(), plans: PLANS }, options)).toMatchObject({ synced: 0, isComplete: false });
   });

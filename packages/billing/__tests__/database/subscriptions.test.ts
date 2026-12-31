@@ -1,7 +1,7 @@
 import { actingAs, createUser, errorCode, type TestDatabase } from "@emk/sql-tools/testing/test-database";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { findCustomer, listCustomers, readSubscriptionSummary, saveCustomer } from "../../server/payment-calls";
+import { findCustomer, listCustomers, readSubscriptionSummary, replaceCustomer, saveCustomer } from "../../server/payment-calls";
 import { syncCustomer } from "../../server/sync-customer";
 import { FakeProvider, invoiceWith, PLANS, subscriptionWith } from "../../server/testing/fake-provider";
 import { apiClient } from "../testing/api-client";
@@ -100,6 +100,26 @@ describe("the customer", () => {
     expect(await findCustomer(api, organization.organizationId)).toEqual({ kind: "found", customerId: customer });
   });
 
+  it("is one, also with ten first payments at the same time", async () => {
+    const { organizationId } = await createOrganization(server);
+    const clients = await Promise.all(Array.from({ length: 10 }, () => database.connect()));
+    const answers = await Promise.all(clients.map((client, index) => saveCustomer(apiClient(client), organizationId, `cus_first_${organizationId}_${index}`)));
+    expect(new Set(answers.map((answer) => JSON.stringify(answer))).size).toBe(1);
+  });
+
+  it("is replaced once when it is gone, without its state and with its credits", async () => {
+    provider.subscriptions.set(customer, [subscriptionWith({ periodEndsAt: inDays(30) })]);
+    provider.invoices.set(customer, [invoiceWith({ periodEndsAt: inDays(30) })]);
+    await sync();
+    const api = apiClient(server);
+    const next = `${customer}_next`;
+    expect(await replaceCustomer(api, organization.organizationId, customer, next)).toEqual({ kind: "saved", customerId: next });
+    expect(await replaceCustomer(api, organization.organizationId, customer, "cus_late")).toEqual({ kind: "saved", customerId: next });
+    expect(await summaryFor(organization.userId)).toEqual({ kind: "ready", subscription: null });
+    expect((await balance(server, organization.organizationId)).creditsLeft).toBe(40_000);
+    expect(await sync()).toEqual({ kind: "unknown_customer" });
+  });
+
   it("belongs to one organization", async () => {
     const other = await createOrganization(server);
     expect(await saveCustomer(apiClient(server), other.organizationId, customer)).toEqual({ kind: "failed", code: "23505" });
@@ -137,6 +157,14 @@ describe("withdraw_credits", () => {
     expect(await withdraw("invoice:in_1")).toBe(false);
     await sync();
     expect(await balance(server, organization.organizationId)).toMatchObject({ creditsLeft: 0, usedPrepaidCredits: 100 });
+  });
+
+  it("follows a refund by itself", async () => {
+    provider.invoices.set(customer, [invoiceWith({ periodEndsAt: inDays(30) })]);
+    await sync();
+    provider.invoices.set(customer, [invoiceWith({ periodEndsAt: inDays(30), isRefunded: true })]);
+    await sync();
+    expect((await balance(server, organization.organizationId)).creditsLeft).toBe(0);
   });
 
   it("changes nothing for an unknown key", async () => expect(await withdraw("other")).toBe(false));

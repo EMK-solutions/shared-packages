@@ -1,6 +1,6 @@
 import { isRunningStatus } from "../core/subscription-state";
 import type { BillingFailure } from "./billing-client";
-import { findCustomer, saveCustomer } from "./payment-calls";
+import { findCustomer, replaceCustomer, saveCustomer } from "./payment-calls";
 import { providerErrorCode, type CheckoutRequest } from "./payment-provider";
 import type { PaymentDeps } from "./sync-customer";
 
@@ -25,8 +25,10 @@ async function customerOf(
 ): Promise<{ kind: "saved"; customerId: string } | BillingFailure> {
   const found = await findCustomer(client, organizationId);
   if (found.kind === "failed") return found;
-  if (found.customerId !== null) return { kind: "saved", customerId: found.customerId };
-  return saveCustomer(client, organizationId, await provider.createCustomer({ organizationId, email }));
+  const stored = found.customerId;
+  if (stored !== null && (await provider.hasCustomer(stored))) return { kind: "saved", customerId: stored };
+  const created = await provider.createCustomer({ organizationId, email });
+  return stored === null ? saveCustomer(client, organizationId, created) : replaceCustomer(client, organizationId, stored, created);
 }
 
 /** The address of the payment page for a plan. The caller checks that the person may pay for the organization. Never throws. */

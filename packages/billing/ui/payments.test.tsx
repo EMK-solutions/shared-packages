@@ -48,6 +48,7 @@ describe("SubscriptionPanel", () => {
     [{ status: "past_due" }, "The last payment failed. Check your card. New credits come after the payment."],
     [{ status: "unpaid", isActive: false }, "The plan is stopped, because a payment is missing."],
     [{ status: "canceled", isActive: false }, "This plan has ended."],
+    [{ status: "incomplete", isActive: false }, "The first payment is not complete yet."],
   ])("says what happens next: %o", (values, text) => {
     renderUsage(<SubscriptionPanel subscription={{ ...subscription, ...values }} planName="Small" now={NOW} onManage={vi.fn()} />);
     expect(screen.getByRole("status").textContent).toBe(text);

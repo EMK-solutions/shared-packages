@@ -23,6 +23,22 @@ export function saveCustomer(
   );
 }
 
+/**
+ * Stores a new id in place of one that is gone at the payment service, and forgets the state of the old one. Returns the
+ * stored id: another one when somebody replaced it before. Needs the service role. Never throws.
+ */
+export function replaceCustomer(
+  client: BillingClient,
+  organizationId: string,
+  goneId: string,
+  customerId: string,
+): Promise<{ kind: "saved"; customerId: string } | BillingFailure> {
+  const args = { p_tenant_id: organizationId, p_gone_customer_id: goneId, p_customer_id: customerId };
+  return callBilling(client, "replace_billing_customer", args, (data) =>
+    typeof data === "string" ? { kind: "saved" as const, customerId: data } : null,
+  );
+}
+
 export interface SyncRun {
   organizationId: string;
   /** The number of this run. */
@@ -82,6 +98,17 @@ export function grantCredits(
   };
   return callBilling(client, "grant_credits", args, (data) =>
     typeof data === "boolean" ? { kind: "granted" as const, isNew: data } : null,
+  );
+}
+
+/** Ends the credits of a grant that are left. `isDone` is false when there were none. Needs the service role. Never throws. */
+export function withdrawCredits(
+  client: BillingClient,
+  organizationId: string,
+  key: string,
+): Promise<{ kind: "withdrawn"; isDone: boolean } | BillingFailure> {
+  return callBilling(client, "withdraw_credits", { p_tenant_id: organizationId, p_grant_key: key }, (data) =>
+    typeof data === "boolean" ? { kind: "withdrawn" as const, isDone: data } : null,
   );
 }
 
